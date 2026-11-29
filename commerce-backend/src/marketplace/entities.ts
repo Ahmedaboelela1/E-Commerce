@@ -50,6 +50,7 @@ declare module '@vendure/core/dist/entity/custom-entity-fields' {
     interface CustomProductFields {
         detailsEn?: string | null;
         detailsAr?: string | null;
+        youtubeVideoIds?: string[] | null;
         marketplaceOwnerId?: number | null;
     }
 }

@@ -73,6 +73,7 @@ export class CatalogToolsService {
             content: {
                 ...(row ? json(row.content, empty()) : empty()),
                 detailsHtml: (languageCode === 'ar' && product.customFields.detailsAr) || product.customFields.detailsEn || '',
+                youtubeVideoIds: product.customFields.youtubeVideoIds ?? [],
             },
             version: row?.version || 0,
             languageCode: row?.languageCode || String(languageCode),

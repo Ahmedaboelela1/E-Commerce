@@ -136,6 +136,9 @@ const deliveryGuard: OrderProcess<never> = {
                 name, type: 'text', nullable: true, internal: true, public: false,
             });
         }
+        config.customFields.Product.push({
+            name: 'youtubeVideoIds', type: 'string', list: true, nullable: true, internal: true, public: false,
+        });
         config.orderOptions.orderSellerStrategy = new SellerLineOwnerStrategy();
         config.orderOptions.process = [
             ...(config.orderOptions.process || []),

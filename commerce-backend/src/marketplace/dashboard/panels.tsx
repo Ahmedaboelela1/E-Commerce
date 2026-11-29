@@ -6,6 +6,7 @@ import './product-details-editor.css';
 import './product-list.css';
 import { ShopDialog } from '../../dashboard/shop-dialog';
 import { slugFromProductName } from '../product-slug';
+import { getYouTubeVideoId, MAX_PRODUCT_VIDEOS } from '../product-videos';
 import { egyptGovernorates } from '../../egypt-governorates';
 
 type Access = {
@@ -35,6 +36,7 @@ type Variant = {
 type Product = {
     detailsEn?: string;
     detailsAr?: string;
+    videoUrls?: string[];
     canAddVariants?: boolean;
     id?: string;
     updatedAt?: string;
@@ -874,6 +876,8 @@ function ProductEditor({
     const ar = p.translations?.find((t) => t.languageCode === 'ar');
     const [arName, setArName] = useState(ar?.name || ''),
         [arDescription, setArDescription] = useState(ar?.description || '');
+    const [videoLinks, setVideoLinks] = useState(product.videoUrls?.join('\n') ?? '');
+    const [videoError, setVideoError] = useState('');
     const slug = customSlug ? p.slug : slugFromProductName(p.name);
     const field = (key: 'name' | 'slug' | 'description', value: string) =>
         set((prev) => ({ ...prev, [key]: value }));
@@ -901,9 +905,19 @@ function ProductEditor({
             onSubmit={(e) => {
                 e.preventDefault();
                 if (uploadInProgress.current) return;
+                const videoUrls = videoLinks.split('\n').map(link => link.trim()).filter(Boolean);
+                if (videoUrls.length > MAX_PRODUCT_VIDEOS) {
+                    setVideoError(t('shop.YouTube link limit', { count: MAX_PRODUCT_VIDEOS }));
+                    return;
+                }
+                if (videoUrls.some(link => !getYouTubeVideoId(link))) {
+                    setVideoError(t('shop.Invalid YouTube link'));
+                    return;
+                }
                 void save({
                     ...p,
                     slug,
+                    videoUrls,
                     removedVariantIds: product.variants
                         .filter(
                             (original) =>
@@ -1021,6 +1035,24 @@ function ProductEditor({
                 uploadImage={uploadImage}
                 onChange={(detailsAr) => set(prev => ({ ...prev, detailsAr }))}
             />
+            <label>
+                {t('shop.YouTube video links')}
+                <textarea
+                    dir="ltr"
+                    rows={3}
+                    value={videoLinks}
+                    aria-describedby="product-video-help"
+                    aria-invalid={Boolean(videoError)}
+                    onChange={(e) => {
+                        setVideoLinks(e.target.value);
+                        setVideoError('');
+                    }}
+                />
+            </label>
+            <p id="product-video-help" className="muted">
+                {t('shop.One YouTube link per line')}
+            </p>
+            {videoError && <p className="error" role="alert">{videoError}</p>}
             <h3>{t('shop.Variants & stock')}</h3>
             {p.variants.map((v, index) => (
                 <div

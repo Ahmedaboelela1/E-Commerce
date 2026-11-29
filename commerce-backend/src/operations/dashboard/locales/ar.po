@@ -335,6 +335,18 @@ msgstr "الوصف بالعربية"
 msgid "shop.Description (English)"
 msgstr "الوصف بالإنجليزية"
 
+msgid "shop.YouTube video links"
+msgstr "روابط فيديوهات YouTube"
+
+msgid "shop.One YouTube link per line"
+msgstr "الصق رابط YouTube واحدًا في كل سطر. تظهر الفيديوهات أسفل وصف المنتج وتفاصيله."
+
+msgid "shop.Invalid YouTube link"
+msgstr "أدخل رابط فيديو YouTube صالحًا في كل سطر."
+
+msgid "shop.YouTube link limit"
+msgstr "يمكنك إدخال {count} روابط فيديو من YouTube كحد أقصى."
+
 #. js-lingui-explicit-id
 msgid "shop.Details (Arabic)"
 msgstr "التفاصيل بالعربية"
