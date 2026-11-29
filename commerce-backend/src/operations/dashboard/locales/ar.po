@@ -1262,3 +1262,23 @@ msgstr "جارٍ رفع الصورة…"
 #. js-lingui-explicit-id
 msgid "shop.Image added"
 msgstr "تمت إضافة الصورة"
+
+#. js-lingui-explicit-id
+msgid "shop.Upload PDF"
+msgstr "رفع ملف PDF"
+
+#. js-lingui-explicit-id
+msgid "shop.Uploading PDF"
+msgstr "جارٍ رفع ملف PDF…"
+
+#. js-lingui-explicit-id
+msgid "shop.PDF attached"
+msgstr "تم إرفاق ملف PDF"
+
+#. js-lingui-explicit-id
+msgid "shop.PDF size limit"
+msgstr "اختر ملف PDF لا يتجاوز حجمه ١٠ ميجابايت."
+
+#. js-lingui-explicit-id
+msgid "shop.PDF upload failed"
+msgstr "تعذّر رفع الملف. اختر ملف PDF صالحًا وحاول مرة أخرى."

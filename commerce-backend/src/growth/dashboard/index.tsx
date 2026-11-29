@@ -6,9 +6,11 @@ import {
     usePermissions,
 } from '@vendure/dashboard';
 import {useEffect, useState} from 'react';
+import {ManualUpload} from './manual-upload';
 
 type Variant = {id: string; name: string; sku: string; priceWithTax: number};
 type Product = {id: string; name: string; variants: Variant[]};
+type Resource = {kind: string; title: string; url: string; assetId?: string};
 type Content = {
     specs: {
         ageRange: string;
@@ -16,7 +18,7 @@ type Content = {
         boxContents: string;
         competitions: string;
     };
-    resources: Array<{kind: string; title: string; url: string}>;
+    resources: Resource[];
     faqs: Array<{question: string; answer: string}>;
 };
 type Component = {
@@ -144,9 +146,11 @@ function Feedback({work}: {work: ReturnType<typeof useWork>}) {
     );
 }
 function ProductPicker({
+    disabled = false,
     onProduct,
     onVariant,
 }: {
+    disabled?: boolean;
     onProduct?: (p: Product) => void;
     onVariant?: (v: Variant) => void;
 }) {
@@ -197,6 +201,7 @@ function ProductPicker({
                 {t('shop.Product')}
                 <select
                     value={selected}
+                    disabled={disabled}
                     onChange={(e) => {
                         setSelected(e.target.value);
                         const p = items.find((i) => i.id === e.target.value);
@@ -236,12 +241,46 @@ function CatalogPage() {
         [content, setContent] = useState<Content>(emptyContent),
         [version, setVersion] = useState(0),
         [loaded, setLoaded] = useState('');
+    const [uploadingManual, setUploadingManual] = useState<number | null>(null);
     const [bundles, setBundles] = useState<Bundle[]>([]),
         [bundle, setBundle] = useState<Bundle>(emptyBundle),
         [skip, setSkip] = useState(0),
         [total, setTotal] = useState(0);
+    const contentBusy = work.busy || uploadingManual !== null;
     const canEdit = hasPermissions(['UpdateCatalog']);
     const canBundle = canEdit && hasPermissions(['CreatePromotion']);
+    const updateResource = (index: number, update: (resource: Resource) => Resource) => {
+        setContent((current) => ({
+            ...current,
+            resources: current.resources.map((resource, i) => i === index ? update(resource) : resource),
+        }));
+    };
+    const uploadManual = (productId: string, index: number, file: File) => {
+        void work.run(async () => {
+            if (file.size > 10 * 1024 * 1024) throw new Error(t('shop.PDF size limit'));
+
+            setUploadingManual(index);
+            try {
+                const result = await api.uploadWithProgress<{
+                    uploadShopProductManual: {assetId: string; url: string};
+                }>(
+                    'mutation($productId:ID!,$file:Upload!){uploadShopProductManual(productId:$productId,file:$file)}',
+                    {productId, file},
+                    {timeoutMs: 60_000},
+                );
+                if (!result.success) throw new Error(t('shop.PDF upload failed'));
+                const {assetId, url} = result.data.uploadShopProductManual;
+                updateResource(index, (resource) => ({
+                    ...resource,
+                    title: resource.title || file.name.replace(/\.pdf$/i, '').slice(0, 160),
+                    assetId,
+                    url,
+                }));
+            } finally {
+                setUploadingManual(null);
+            }
+        });
+    };
     const loadBundles = async () => {
         const d = await request<{
             shopAdminBundles: {items: Bundle[]; total: number};
@@ -288,6 +327,7 @@ function CatalogPage() {
             </p>
             <Feedback work={work} />
             <ProductPicker
+                disabled={contentBusy}
                 onProduct={setProduct}
                 onVariant={(v) =>
                     setBundle((b) => ({
@@ -317,6 +357,7 @@ function CatalogPage() {
                     className="box"
                     onSubmit={(e) => {
                         e.preventDefault();
+                        if (!canEdit || contentBusy || loaded !== product.id + ':' + language) return;
                         void work.run(async () => {
                             const d = await request<{
                                 saveShopProductContent: {version: number};
@@ -343,6 +384,7 @@ function CatalogPage() {
                         {t('shop.Language')}
                         <select
                             value={language}
+                            disabled={contentBusy}
                             onChange={(e) => setLanguage(e.target.value)}
                         >
                             <option value="en">{t('shop.English')}</option>
@@ -352,7 +394,7 @@ function CatalogPage() {
                     <fieldset
                         disabled={
                             !canEdit ||
-                            work.busy ||
+                            contentBusy ||
                             loaded !== product.id + ':' + language
                         }
                     >
@@ -397,23 +439,15 @@ function CatalogPage() {
                                         {t('shop.Type')}
                                         <select
                                             value={r.kind}
-                                            onChange={(e) =>
-                                                setContent({
-                                                    ...content,
-                                                    resources:
-                                                        content.resources.map(
-                                                            (x, n) =>
-                                                                n === i
-                                                                    ? {
-                                                                          ...x,
-                                                                          kind: e
-                                                                              .target
-                                                                              .value,
-                                                                      }
-                                                                    : x,
-                                                        ),
-                                                })
-                                            }
+                                            onChange={(e) => {
+                                                const kind = e.target.value;
+                                                updateResource(i, (resource) => ({
+                                                    ...resource,
+                                                    kind,
+                                                    url: resource.assetId ? '' : resource.url,
+                                                    assetId: undefined,
+                                                }));
+                                            }}
                                         >
                                             {[
                                                 'manual',
@@ -431,23 +465,10 @@ function CatalogPage() {
                                             value={r.title}
                                             maxLength={160}
                                             required
-                                            onChange={(e) =>
-                                                setContent({
-                                                    ...content,
-                                                    resources:
-                                                        content.resources.map(
-                                                            (x, n) =>
-                                                                n === i
-                                                                    ? {
-                                                                          ...x,
-                                                                          title: e
-                                                                              .target
-                                                                              .value,
-                                                                      }
-                                                                    : x,
-                                                        ),
-                                                })
-                                            }
+                                            onChange={(e) => {
+                                                const title = e.target.value;
+                                                updateResource(i, (resource) => ({...resource, title}));
+                                            }}
                                         />
                                     </label>
                                     <label>
@@ -456,26 +477,20 @@ function CatalogPage() {
                                             type="url"
                                             value={r.url}
                                             required
-                                            onChange={(e) =>
-                                                setContent({
-                                                    ...content,
-                                                    resources:
-                                                        content.resources.map(
-                                                            (x, n) =>
-                                                                n === i
-                                                                    ? {
-                                                                          ...x,
-                                                                          url: e
-                                                                              .target
-                                                                              .value,
-                                                                      }
-                                                                    : x,
-                                                        ),
-                                                })
-                                            }
+                                            onChange={(e) => {
+                                                const url = e.target.value;
+                                                updateResource(i, (resource) => ({...resource, url, assetId: undefined}));
+                                            }}
                                         />
                                     </label>
                                 </div>
+                                {r.kind === 'manual' && (
+                                    <ManualUpload
+                                        attached={r.assetId != null}
+                                        uploading={uploadingManual === i}
+                                        onFile={(file) => uploadManual(product.id, i, file)}
+                                    />
+                                )}
                                 <button
                                     type="button"
                                     onClick={() =>

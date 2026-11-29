@@ -1,5 +1,9 @@
 import {Injectable} from '@nestjs/common';
+import {randomUUID} from 'node:crypto';
+import {Readable} from 'node:stream';
 import {
+    Asset,
+    AssetService,
     ID,
     ProductService,
     ProductVariantService,
@@ -17,6 +21,9 @@ import {
 } from './common';
 import {ProductContent} from './entities';
 
+type Resource = {kind: string; title: string; url: string; assetId?: ID};
+type FileUpload = Parameters<AssetService['create']>[1]['file'];
+
 interface Content {
     specs: {
         ageRange: string;
@@ -24,7 +31,7 @@ interface Content {
         boxContents: string;
         competitions: string;
     };
-    resources: Array<{kind: string; title: string; url: string}>;
+    resources: Resource[];
     faqs: Array<{question: string; answer: string}>;
 }
 const empty = (): Content => ({
@@ -39,6 +46,7 @@ export class CatalogToolsService {
         private common: GrowthCommon,
         private products: ProductService,
         private variants: ProductVariantService,
+        private assets: AssetService,
     ) {}
     async content(
         ctx: RequestContext,
@@ -70,6 +78,52 @@ export class CatalogToolsService {
             languageCode: row?.languageCode || String(languageCode),
         };
     }
+    async uploadManual(ctx: RequestContext, productId: ID, file: FileUpload) {
+        await this.common.product(ctx, productId, false);
+        const upload = await file;
+        const chunks: Buffer[] = [];
+        let size = 0;
+        for await (const chunk of upload.createReadStream()) {
+            size += chunk.length;
+            if (size > 10 * 1024 * 1024) throw new UserInputError('PDF must be 10 MB or smaller');
+            chunks.push(Buffer.from(chunk));
+        }
+        const pdf = Buffer.concat(chunks);
+        if (!/^%PDF-(?:1\.[0-7]|2\.0)(?:\r|\n)/.test(pdf.subarray(0, 12).toString('latin1')) ||
+            !/%%EOF[\x00\t\n\f\r ]*$/.test(pdf.subarray(-1024).toString('latin1'))) {
+            throw new UserInputError('Choose a valid PDF file');
+        }
+
+        const asset = await this.assets.create(ctx, {
+            file: Promise.resolve({
+                ...upload,
+                filename: `manual-${randomUUID()}.pdf`,
+                mimetype: 'application/pdf',
+                createReadStream: () => Readable.from(pdf),
+            }),
+        });
+        if ('errorCode' in asset) throw new UserInputError(asset.message);
+        return {assetId: asset.id, url: this.common.preview(asset.source)};
+    }
+
+    private async resource(ctx: RequestContext, raw: unknown): Promise<Resource> {
+        const input = object(raw);
+        const kind = text(input.kind, 20, true);
+        if (!['manual', 'video', 'code', 'link'].includes(kind))
+            throw new UserInputError('Choose a resource type');
+        const title = text(input.title, 160, true);
+        if (kind === 'manual' && input.assetId != null) {
+            const asset = await this.common.db.findOneInChannel(
+                ctx, Asset, identifier(input.assetId as ID), ctx.channelId,
+            );
+            const source = this.common.preview(asset?.source);
+            if (asset?.mimeType !== 'application/pdf' || !source)
+                throw new UserInputError('PDF not found in this store');
+            return {kind, title, url: source, assetId: asset.id};
+        }
+        return {kind, title, url: url(input.url)};
+    }
+
     async save(
         ctx: RequestContext,
         productId: ID,
@@ -95,13 +149,7 @@ export class CatalogToolsService {
                 boxContents: text(specs.boxContents, 3000),
                 competitions: text(specs.competitions, 1000),
             },
-            resources: resources.map((raw) => {
-                const r = object(raw);
-                const kind = text(r.kind, 20, true);
-                if (!['manual', 'video', 'code', 'link'].includes(kind))
-                    throw new UserInputError('Choose a resource type');
-                return {kind, title: text(r.title, 160, true), url: url(r.url)};
-            }),
+            resources: await Promise.all(resources.map((raw) => this.resource(ctx, raw))),
             faqs: faqs.map((raw) => {
                 const q = object(raw);
                 return {
