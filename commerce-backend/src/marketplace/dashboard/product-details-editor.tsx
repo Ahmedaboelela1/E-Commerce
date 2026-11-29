@@ -3,28 +3,40 @@ import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 import { Bold, Italic, Heading3, List, ListOrdered } from 'lucide-react';
+import { ProductImageUpload } from './product-image-upload';
 
-const extensions = [
+const detailsExtensions = [
     StarterKit.configure({ heading: { levels: [3] }, link: false }),
     Image,
 ];
+const descriptionExtensions = [
+    StarterKit.configure({ heading: { levels: [2, 3, 4] }, link: { openOnClick: false } }),
+    Image,
+];
+type ImageAsset = { id: string; name: string; preview: string };
 
 export function ProductDetailsEditor({
     label,
     value,
     direction,
-    assets,
+    assets = [],
+    description,
+    uploading,
+    uploadImage,
     onChange,
 }: {
     label: string;
     value: string;
     direction: 'ltr' | 'rtl';
-    assets: { id: string; name: string; preview: string }[];
+    assets?: ImageAsset[];
+    description?: boolean;
+    uploading: boolean;
+    uploadImage: (file: File) => Promise<ImageAsset>;
     onChange: (value: string) => void;
 }) {
     const { _: t } = useLingui();
     const editor = useEditor({
-        extensions,
+        extensions: description ? descriptionExtensions : detailsExtensions,
         content: value,
         editorProps: {
             attributes: {
@@ -32,6 +44,7 @@ export function ProductDetailsEditor({
                 'aria-label': label,
                 'aria-multiline': 'true',
                 dir: direction,
+                lang: direction === 'rtl' ? 'ar' : 'en',
             },
         },
         onUpdate: ({ editor }) =>
@@ -48,6 +61,10 @@ export function ProductDetailsEditor({
         }),
     });
     if (!editor) return null;
+    const insertImage = (asset: ImageAsset, alt = asset.name) => {
+        if (editor.isDestroyed) return;
+        editor.chain().focus().setImage({ src: asset.preview, alt }).run();
+    };
     const buttons = [
         {
             icon: Bold,
@@ -105,15 +122,7 @@ export function ProductDetailsEditor({
                             const asset = assets.find(
                                 (a) => String(a.id) === e.target.value,
                             );
-                            if (asset)
-                                editor
-                                    .chain()
-                                    .focus()
-                                    .setImage({
-                                        src: asset.preview,
-                                        alt: asset.name,
-                                    })
-                                    .run();
+                            if (asset) insertImage(asset);
                         }}
                     >
                         <option value="">
@@ -126,6 +135,12 @@ export function ProductDetailsEditor({
                         ))}
                     </select>
                 )}
+                <ProductImageUpload
+                    disabled={uploading}
+                    onUpload={async (file) => {
+                        insertImage(await uploadImage(file), file.name);
+                    }}
+                />
             </div>
             <EditorContent editor={editor} />
         </div>

@@ -229,7 +229,7 @@ test(
                     ...pa,
                     assetIds: [image.id],
                     description:
-                        '<p>Allowed</p><script>alert(1)</script><img src=x onerror=alert(1)>',
+                        `<p>Allowed</p><img src="${image.preview}" alt="Supported image" onerror="invalid()"><script>invalid()</script><img src="javascript:invalid()"><img src="https://external.example.invalid/image.png">`,
                     variants: pa.variants.map((v) => ({
                         ...v,
                         price: 10000,
@@ -237,10 +237,11 @@ test(
                     })),
                 });
                 assert.equal(updated.assets.length, 1);
+                assert.ok(updated.description.includes(`<img src="${image.preview}" alt="Supported image"`));
                 assert.equal(updated.variants[0].stockOnHand, 9);
                 assert.doesNotMatch(
                     updated.description,
-                    /script|onerror|<img/i,
+                    /script|onerror|external\.example\.invalid/i,
                 );
                 await denied(
                     'mutation($input:JSON!){saveMarketplaceProduct(input:$input)}',

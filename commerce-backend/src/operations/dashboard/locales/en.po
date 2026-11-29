@@ -1246,3 +1246,19 @@ msgstr "Declining a call blocks dispatch. Cancel the actual order in Orders to r
 #. js-lingui-explicit-id
 msgid "shop.Notification counts"
 msgstr "Stock alerts: {stock}; cart reminders: {carts}"
+
+#. js-lingui-explicit-id
+msgid "shop.Add image"
+msgstr "Add image"
+
+#. js-lingui-explicit-id
+msgid "shop.Image size limit"
+msgstr "Choose an image up to 5 MB."
+
+#. js-lingui-explicit-id
+msgid "shop.Uploading image"
+msgstr "Uploading image…"
+
+#. js-lingui-explicit-id
+msgid "shop.Image added"
+msgstr "Image added"

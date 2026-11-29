@@ -291,7 +291,7 @@ export function ProductInfo({
                         {t('productDetails')}
                     </h2>
                     <div
-                        className="prose prose-sm max-w-none break-words text-sm leading-7 text-muted-foreground [&_a]:text-primary [&_ul]:list-disc [&_ul]:ps-5"
+                        className="prose prose-sm max-w-none break-words text-sm leading-7 text-muted-foreground [&_a]:text-primary [&_img]:my-4 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-lg [&_ul]:list-disc [&_ul]:ps-5"
                         dangerouslySetInnerHTML={{__html: product.description}}
                     />
                 </section>

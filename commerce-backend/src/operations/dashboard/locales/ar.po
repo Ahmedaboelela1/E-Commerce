@@ -1246,3 +1246,19 @@ msgstr "رفض الطلب خلال المكالمة يمنع الشحن. ألغ�
 #. js-lingui-explicit-id
 msgid "shop.Notification counts"
 msgstr "تنبيهات المخزون: {stock}، وتذكيرات السلة: {carts}"
+
+#. js-lingui-explicit-id
+msgid "shop.Add image"
+msgstr "إضافة صورة"
+
+#. js-lingui-explicit-id
+msgid "shop.Image size limit"
+msgstr "اختر صورة بحجم لا يتجاوز ٥ ميجابايت."
+
+#. js-lingui-explicit-id
+msgid "shop.Uploading image"
+msgstr "جارٍ رفع الصورة…"
+
+#. js-lingui-explicit-id
+msgid "shop.Image added"
+msgstr "تمت إضافة الصورة"

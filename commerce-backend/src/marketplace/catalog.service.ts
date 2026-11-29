@@ -169,6 +169,7 @@ export class MarketplaceCatalogService {
     }
 
     private safeHtml(value: string) {
+        const assets = new URL(this.assetUrlPrefix());
         return sanitizeHtml(value, {
             allowedTags: [
                 'p',
@@ -185,21 +186,34 @@ export class MarketplaceCatalogService {
                 'h4',
                 'blockquote',
                 'a',
+                'img',
             ],
-            allowedAttributes: { a: ['href', 'title'] },
+            allowedAttributes: { a: ['href', 'title'], img: ['src', 'alt'] },
             allowedSchemes: ['https', 'http', 'mailto'],
+            allowedSchemesByTag: { img: ['http', 'https'] },
             allowProtocolRelative: false,
+            exclusiveFilter: (frame) => {
+                if (frame.tag !== 'img') return false;
+                try {
+                    const url = new URL(frame.attribs.src);
+                    return url.origin !== assets.origin ||
+                        !url.pathname.startsWith(assets.pathname) ||
+                        Boolean(url.username || url.password);
+                } catch {
+                    return true;
+                }
+            },
         });
     }
+    private assetUrlPrefix() {
+        const prefix = process.env.ASSET_URL_PREFIX ||
+            `${process.env.BACKEND_PUBLIC_URL || `http://localhost:${process.env.PORT || 3000}`}/assets/`;
+        return prefix.replace(/\/?$/, '/');
+    }
+
     private preview(value: string) {
         if (/^https?:\/\//i.test(value)) return value;
-        const prefix =
-            process.env.ASSET_URL_PREFIX ||
-            `${process.env.BACKEND_PUBLIC_URL || `http://localhost:${process.env.PORT || 3000}`}/assets/`;
-        return new URL(
-            value.replace(/^\/?assets\//, ''),
-            prefix.replace(/\/?$/, '/'),
-        ).href;
+        return new URL(value.replace(/^\/?assets\//, ''), this.assetUrlPrefix()).href;
     }
 
     async platformLocation(ctx: RequestContext, actor: StoreActor) {
@@ -273,12 +287,12 @@ export class MarketplaceCatalogService {
             { languageCode: LanguageCode.en, name, slug, description },
         ];
         if (
-            input.arName &&
+            (input.arName || input.arDescription) &&
             actor.store.channel.availableLanguageCodes.includes(LanguageCode.ar)
         )
             translations.push({
                 languageCode: LanguageCode.ar,
-                name: text(input.arName, 200, true),
+                name: text(input.arName || name, 200, true),
                 slug: text(input.arSlug || slug, 200, true),
                 description: this.safeHtml(text(input.arDescription, 20000)),
             });
