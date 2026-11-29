@@ -2,4 +2,4 @@
 
 ## Reason
 
-Product manual uploads accept PDFs with trailing padding and report failures on the affected resource row. Existing resource data and API contracts stay compatible.
+Each manual row opens the native PDF picker directly. Uploads accept trailing PDF padding and report failures on the affected row. Existing resource data and API contracts stay compatible.

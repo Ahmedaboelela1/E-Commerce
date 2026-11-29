@@ -456,7 +456,7 @@ export async function growthBrowserSuite(
             async function uploadManualFile(name, buffer) {
                 const [chooser] = await Promise.all([
                     admin.waitForEvent('filechooser'),
-                    admin.getByRole('button', {name: 'Upload PDF', exact: true}).last().click(),
+                    admin.getByLabel('Upload PDF', {exact: true}).last().click(),
                 ]);
                 await chooser.setFiles({name, mimeType: 'application/pdf', buffer});
             }
