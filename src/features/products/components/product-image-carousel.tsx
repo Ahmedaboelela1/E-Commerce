@@ -6,6 +6,8 @@ import {useTranslations} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {CatalogImage} from '../catalog-image';
 
+const arrowClass = 'absolute inset-y-0 z-10 my-auto rounded-full border-slate-200 bg-white text-slate-700 shadow-sm active:translate-y-0';
+
 export function ProductImageCarousel({
     images,
     name,
@@ -29,25 +31,27 @@ export function ProductImageCarousel({
                 {images.length > 1 && (
                     <>
                         <Button
+                            type="button"
                             variant="outline"
                             size="icon-lg"
                             aria-label={t('previousImage')}
-                            className="absolute start-3 top-1/2 -translate-y-1/2 rounded-full border-slate-200 bg-white text-slate-700 shadow-sm"
+                            className={`${arrowClass} start-3`}
                             onClick={() =>
-                                setIndex(
-                                    (index + images.length - 1) % images.length,
+                                setIndex((current) =>
+                                    (current + images.length - 1) % images.length,
                                 )
                             }
                         >
                             <ChevronLeft className="size-5 rtl:rotate-180" />
                         </Button>
                         <Button
+                            type="button"
                             variant="outline"
                             size="icon-lg"
                             aria-label={t('nextImage')}
-                            className="absolute end-3 top-1/2 -translate-y-1/2 rounded-full border-slate-200 bg-white text-slate-700 shadow-sm"
+                            className={`${arrowClass} end-3`}
                             onClick={() =>
-                                setIndex((index + 1) % images.length)
+                                setIndex((current) => (current + 1) % images.length)
                             }
                         >
                             <ChevronRight className="size-5 rtl:rotate-180" />
