@@ -521,6 +521,55 @@ export async function growthBrowserSuite(
                 path: path.join(artifacts, 'admin-catalog-tools.png'),
                 fullPage: true,
             });
+            await admin.goto(`http://127.0.0.1:${f.port}/dashboard/shop-operations?tab=products`);
+            const editRobot = admin.getByRole('row').filter({
+                has: admin.getByRole('cell', {name: 'Suite Test Robot', exact: true}),
+            }).getByRole('button', {name: 'Edit', exact: true});
+            await editRobot.click();
+            const productEditor = admin.getByRole('dialog', {name: 'Edit product'});
+            const videoLinks = productEditor.getByRole('textbox', {name: 'YouTube video links', exact: true});
+            const saveProduct = productEditor.getByRole('button', {name: 'Save product', exact: true});
+            await videoLinks.fill('https://www.youtube.com.example.invalid/watch?v=M7lc1UVf-VE');
+            await saveProduct.click();
+            await productEditor.getByRole('alert').filter({hasText: 'Enter a valid YouTube video link'}).waitFor();
+            const videoIds = ['M7lc1UVf-VE', 'aqz-KE-bpKQ'];
+            await videoLinks.fill(`https://youtu.be/${videoIds[0]}?si=example\nhttps://www.youtube.com/shorts/${videoIds[1]}`);
+            const details = productEditor.getByRole('textbox', {name: 'Details (English)', exact: true});
+            await details.fill('Browser robot details');
+            await saveProduct.click();
+            await productEditor.waitFor({state: 'hidden'});
+            await editRobot.click();
+            assert.equal(await videoLinks.inputValue(), videoIds.map(id => `https://www.youtube.com/watch?v=${id}`).join('\n'));
+
+            const videosPage = await browser.newPage({viewport: {width: 390, height: 844}});
+            await videosPage.route('https://www.youtube-nocookie.com/**', route => route.fulfill({
+                contentType: 'text/html', body: '<p>Test player</p>',
+            }));
+            try {
+                for (const [language, heading] of [['en', 'Product videos'], ['ar', 'فيديوهات المنتج']]) {
+                    await videosPage.goto(origin + `/${language}/product/suite-test-robot`);
+                    const section = videosPage.getByRole('region', {name: heading, exact: true});
+                    await section.waitFor();
+                    assert.equal(await section.locator('iframe').count(), 2);
+                    for (const [i, id] of videoIds.entries()) {
+                        assert.equal(await section.locator('iframe').nth(i).getAttribute('src'), `https://www.youtube-nocookie.com/embed/${id}`);
+                        assert.equal(await section.getByRole('link').nth(i).getAttribute('href'), `https://www.youtube.com/watch?v=${id}`);
+                    }
+                    assert.ok(await section.evaluate(element => {
+                        const detailsTitle = document.getElementById('product-details-title');
+                        return Boolean(detailsTitle?.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING);
+                    }));
+                    assert.ok(await section.evaluate(element => element.scrollWidth <= element.clientWidth));
+                }
+                await videoLinks.fill('');
+                await saveProduct.click();
+                await productEditor.waitFor({state: 'hidden'});
+                await videosPage.goto(origin + '/en/product/suite-test-robot');
+                await videosPage.getByText('Browser robot details', {exact: true}).waitFor();
+                assert.equal(await videosPage.getByRole('region', {name: 'Product videos', exact: true}).count(), 0);
+            } finally {
+                await videosPage.close();
+            }
             await admin.goto(
                 `http://127.0.0.1:${f.port}/dashboard/shop-customer-care`,
             );

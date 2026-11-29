@@ -10,6 +10,7 @@ import {
 import {useLocale, useTranslations} from 'next-intl';
 import {loadGrowth} from './growth-client';
 import type {ProductHelp as Help} from './growth-types';
+import {ProductVideos} from './product-videos';
 
 export function ProductHelp({productId}: {productId: string}) {
     const t = useTranslations('Growth'),
@@ -120,6 +121,7 @@ export function ProductHelp({productId}: {productId: string}) {
             <div className="max-w-4xl space-y-4 text-base leading-7 wrap-anywhere [&_h3]:mt-6 [&_h3]:text-xl [&_h3]:font-semibold [&_ul]:list-disc [&_ol]:list-decimal [&_li]:my-1 [&_ul]:ps-7 [&_ol]:ps-7 [&_img]:my-5 [&_img]:h-auto [&_img]:max-w-full"
                 dangerouslySetInnerHTML={{__html: help.detailsHtml}}/>
         </section>}
+        <ProductVideos videoIds={help.youtubeVideoIds ?? []}/>
         </>
     );
 }

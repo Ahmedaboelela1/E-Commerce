@@ -30,6 +30,7 @@ import { MarketplaceVendor } from './entities';
 import { object } from '../growth/common';
 import { cleanProductDetails } from './product-details';
 import { slugFromProductName } from './product-slug';
+import { getYouTubeVideoId, MAX_PRODUCT_VIDEOS } from './product-videos';
 import { identifier, integer, text } from '../operations/rules';
 
 @Injectable()
@@ -129,6 +130,7 @@ export class MarketplaceCatalogService {
             id: raw.id,
             detailsEn: raw.customFields.detailsEn ?? '',
             detailsAr: raw.customFields.detailsAr ?? '',
+            videoUrls: (raw.customFields.youtubeVideoIds ?? []).map(id => `https://www.youtube.com/watch?v=${id}`),
             enabled: raw.enabled,
             updatedAt: raw.updatedAt.toISOString(),
             ownerId: owner?.id || null,
@@ -279,10 +281,20 @@ export class MarketplaceCatalogService {
             throw new UserInputError(
                 'Use a URL slug with words separated by hyphens',
             );
-        const details = {
+        const customFields: Product['customFields'] = {
             ...(input.detailsEn !== undefined ? { detailsEn: cleanProductDetails(input.detailsEn) } : {}),
             ...(input.detailsAr !== undefined ? { detailsAr: cleanProductDetails(input.detailsAr) } : {}),
         };
+        if (input.videoUrls !== undefined) {
+            if (!Array.isArray(input.videoUrls) || input.videoUrls.length > MAX_PRODUCT_VIDEOS)
+                throw new UserInputError(`Provide up to ${MAX_PRODUCT_VIDEOS} YouTube video links`);
+            const videoIds = input.videoUrls.map(link => {
+                const videoId = getYouTubeVideoId(link);
+                if (!videoId) throw new UserInputError('Enter a valid YouTube video link');
+                return videoId;
+            });
+            customFields.youtubeVideoIds = [...new Set(videoIds)];
+        }
         const translations = [
             { languageCode: LanguageCode.en, name, slug, description },
         ];
@@ -397,7 +409,7 @@ export class MarketplaceCatalogService {
                 const product = id
                     ? await this.products.update(productCtx, {
                           id,
-                          customFields: details,
+                          customFields,
                           enabled: input.enabled === true,
                           translations,
                           assetIds,
@@ -410,7 +422,7 @@ export class MarketplaceCatalogService {
                           assetIds,
                           featuredAssetId: assetIds[0],
                           customFields: {
-                              ...details,
+                              ...customFields,
                               marketplaceOwnerId: vendor?.id || null,
                           },
                       });
