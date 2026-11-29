@@ -438,21 +438,28 @@ export async function growthBrowserSuite(
                     .click();
             }
             await admin.getByText(bundle.name, {exact: true}).waitFor();
-            await admin
-                .getByRole('combobox', {name: 'Product', exact: true})
-                .selectOption(f.product.id);
-            await admin
+            assert.equal(await admin.getByRole('button', {name: 'Save product content'}).count(), 0);
+            await admin.goto(`http://127.0.0.1:${f.port}/dashboard/shop-operations?tab=products`);
+            const editRobot = admin.getByRole('row').filter({
+                has: admin.getByRole('cell', {name: 'Suite Test Robot', exact: true}),
+            }).getByRole('button', {name: 'Edit', exact: true});
+            await editRobot.click();
+            const productEditor = admin.getByRole('dialog', {name: 'Edit product'});
+            const contentTab = productEditor.getByRole('tab', {name: 'Specifications & help', exact: true});
+            const productTab = productEditor.getByRole('tab', {name: 'Product', exact: true});
+            const videoLinks = productEditor.getByRole('textbox', {name: 'YouTube link', exact: true});
+            const addVideo = productEditor.getByRole('button', {name: 'Add video', exact: true});
+            await videoLinks.fill('https://www.youtube.com.example.invalid/watch?v=M7lc1UVf-VE');
+            await contentTab.click();
+            await productEditor
                 .getByText(
                     'Suite Test Robot — comparison & help',
                     {exact: true},
                 )
                 .waitFor();
-            await admin
-                .getByRole('textbox', {
-                    name: 'Programming',
-                    exact: true,
-                })
-                .fill('Browser Python specification');
+            const programming = productEditor.getByRole('textbox', {name: 'Programming', exact: true});
+            assert.equal(await programming.inputValue(), 'Test Python');
+            await programming.fill('Browser Python specification');
             async function uploadManualFile(name, buffer) {
                 const [chooser] = await Promise.all([
                     admin.waitForEvent('filechooser'),
@@ -490,12 +497,11 @@ export async function growthBrowserSuite(
             const secondUrl = await admin.getByRole('textbox', {name: 'HTTPS link', exact: true}).last().inputValue();
             assert.match(secondUrl, /\.pdf$/);
             assert.notEqual(secondUrl, firstUrl);
-            await admin
-                .getByRole('button', {
-                    name: 'Save product content',
-                    exact: true,
-                })
-                .click();
+            await productEditor.getByRole('button', {name: 'Add question', exact: true}).click();
+            await productEditor.getByRole('textbox', {name: 'Question', exact: true}).last().fill('Does it include a guide?');
+            await productEditor.getByRole('textbox', {name: 'Answer', exact: true}).last().fill('Yes, two guides.');
+            const saveContent = productEditor.getByRole('button', {name: 'Save product content', exact: true});
+            await saveContent.click();
             await admin
                 .getByText('Product content saved', {
                     exact: true,
@@ -514,32 +520,38 @@ export async function growthBrowserSuite(
                     assert.match((await pdfResponse.body()).subarray(0, 12).toString(), /^%PDF-/);
                 }
                 await manualPage.getByRole('link', {name: /Test manual/}).waitFor();
+                await manualPage.getByText('Does it include a guide?', {exact: true}).waitFor();
             } finally {
                 await manualPage.close();
             }
             await admin.screenshot({
-                path: path.join(artifacts, 'admin-catalog-tools.png'),
+                path: path.join(artifacts, 'admin-product-content.png'),
                 fullPage: true,
             });
-            await admin.goto(`http://127.0.0.1:${f.port}/dashboard/shop-operations?tab=products`);
-            const editRobot = admin.getByRole('row').filter({
-                has: admin.getByRole('cell', {name: 'Suite Test Robot', exact: true}),
-            }).getByRole('button', {name: 'Edit', exact: true});
-            await editRobot.click();
-            const productEditor = admin.getByRole('dialog', {name: 'Edit product'});
-            const videoLinks = productEditor.getByRole('textbox', {name: 'YouTube video links', exact: true});
+            const language = productEditor.getByRole('combobox', {name: 'Language', exact: true});
+            await language.selectOption('ar');
+            await programming.fill('برمجة الروبوت');
+            await saveContent.click();
+            await productEditor.getByText('Product content saved', {exact: true}).waitFor();
+            await language.selectOption('en');
+            assert.equal(await programming.inputValue(), 'Browser Python specification');
+            await productTab.click();
             const saveProduct = productEditor.getByRole('button', {name: 'Save product', exact: true});
-            await videoLinks.fill('https://www.youtube.com.example.invalid/watch?v=M7lc1UVf-VE');
+            assert.equal(await videoLinks.inputValue(), 'https://www.youtube.com.example.invalid/watch?v=M7lc1UVf-VE');
             await saveProduct.click();
             await productEditor.getByRole('alert').filter({hasText: 'Enter a valid YouTube video link'}).waitFor();
             const videoIds = ['M7lc1UVf-VE', 'aqz-KE-bpKQ'];
-            await videoLinks.fill(`https://youtu.be/${videoIds[0]}?si=example\nhttps://www.youtube.com/shorts/${videoIds[1]}`);
+            await videoLinks.first().fill(`https://youtu.be/${videoIds[0]}?si=example`);
+            await addVideo.click();
+            await videoLinks.nth(1).fill(`https://www.youtube.com/shorts/${videoIds[1]}`);
             const details = productEditor.getByRole('textbox', {name: 'Details (English)', exact: true});
             await details.fill('Browser robot details');
             await saveProduct.click();
             await productEditor.waitFor({state: 'hidden'});
             await editRobot.click();
-            assert.equal(await videoLinks.inputValue(), videoIds.map(id => `https://www.youtube.com/watch?v=${id}`).join('\n'));
+            for (const [index, id] of videoIds.entries()) {
+                assert.equal(await videoLinks.nth(index).inputValue(), `https://www.youtube.com/watch?v=${id}`);
+            }
 
             const videosPage = await browser.newPage({viewport: {width: 390, height: 844}});
             await videosPage.route('https://www.youtube-nocookie.com/**', route => route.fulfill({
@@ -550,6 +562,8 @@ export async function growthBrowserSuite(
                     await videosPage.goto(origin + `/${language}/product/suite-test-robot`);
                     const section = videosPage.getByRole('region', {name: heading, exact: true});
                     await section.waitFor();
+                    const programming = language === 'ar' ? 'برمجة الروبوت' : 'Browser Python specification';
+                    await videosPage.getByText(programming, {exact: true}).waitFor();
                     assert.equal(await section.locator('iframe').count(), 2);
                     for (const [i, id] of videoIds.entries()) {
                         assert.equal(await section.locator('iframe').nth(i).getAttribute('src'), `https://www.youtube-nocookie.com/embed/${id}`);
@@ -561,7 +575,10 @@ export async function growthBrowserSuite(
                     }));
                     assert.ok(await section.evaluate(element => element.scrollWidth <= element.clientWidth));
                 }
-                await videoLinks.fill('');
+                const removeVideo = productEditor.getByRole('button', {name: 'Remove video', exact: true});
+                await removeVideo.first().click();
+                assert.equal(await videoLinks.inputValue(), `https://www.youtube.com/watch?v=${videoIds[1]}`);
+                await removeVideo.click();
                 await saveProduct.click();
                 await productEditor.waitFor({state: 'hidden'});
                 await videosPage.goto(origin + '/en/product/suite-test-robot');

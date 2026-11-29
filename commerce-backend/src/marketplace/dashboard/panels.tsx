@@ -1,10 +1,11 @@
-import { useLingui, api, useChannel } from '@vendure/dashboard';
+import { useLingui, api, Tabs, TabsContent, TabsList, TabsTrigger, useChannel, usePermissions } from '@vendure/dashboard';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ProductDetailsEditor } from './product-details-editor';
 import { ProductImageUpload } from './product-image-upload';
 import './product-details-editor.css';
 import './product-list.css';
 import { ShopDialog } from '../../dashboard/shop-dialog';
+import { ProductContentEditor } from '../../growth/product-content-editor';
 import { slugFromProductName } from '../product-slug';
 import { getYouTubeVideoId, MAX_PRODUCT_VIDEOS } from '../product-videos';
 import { egyptGovernorates } from '../../egypt-governorates';
@@ -140,9 +141,10 @@ export type SellingSection =
 
 export function SellingSectionPanel({ section }: { section: SellingSection }) {
     const { _: t, i18n } = useLingui();
+    const { hasPermissions } = usePermissions();
     const tab = section;
     const productEditorOpener = useRef<HTMLButtonElement>(null);
-    const [productUploadPending, setProductUploadPending] = useState(false);
+    const [productOperationPending, setProductOperationPending] = useState(false);
     const { activeChannel } = useChannel();
     const [access, setAccess] = useState<Access | null>(null),
         [error, setError] = useState(''),
@@ -230,6 +232,7 @@ export function SellingSectionPanel({ section }: { section: SellingSection }) {
         setEdit(null);
         setError('');
     };
+    const canReadProductContent = hasPermissions(['ReadCatalog']) || hasPermissions(['ManageStore']);
     const productEditor = edit && access && (
         <ProductEditor
             key={`${edit.id || 'new'}-${activeChannel?.id}`}
@@ -237,8 +240,8 @@ export function SellingSectionPanel({ section }: { section: SellingSection }) {
             access={access}
             vendors={vendors}
             error={error}
-            uploading={productUploadPending}
-            onUploadStateChange={setProductUploadPending}
+            uploading={productOperationPending}
+            onUploadStateChange={setProductOperationPending}
             close={closeProductEditor}
             save={(input) =>
                 run(async () => {
@@ -354,14 +357,33 @@ export function SellingSectionPanel({ section }: { section: SellingSection }) {
                             </div>
                             <ShopDialog
                                 open={edit !== null}
-                                busy={busy || productUploadPending}
+                                busy={busy || productOperationPending}
                                 title={edit?.id ? t('shop.Edit product') : t('shop.New product')}
                                 className="sv-market"
                                 opener={productEditorOpener}
                                 onClose={closeProductEditor}
                             >
                                 <fieldset disabled={busy} className="min-w-0">
-                                    {productEditor}
+                                    {edit?.id && canReadProductContent ? (
+                                        <Tabs defaultValue="product" key={`${edit.id}-${activeChannel?.id}`}>
+                                            <TabsList className="product-editor-tabs">
+                                                <TabsTrigger value="product" disabled={productOperationPending}>
+                                                    {t('shop.Product')}
+                                                </TabsTrigger>
+                                                <TabsTrigger value="content" disabled={productOperationPending}>
+                                                    {t('shop.Specifications & help')}
+                                                </TabsTrigger>
+                                            </TabsList>
+                                            <TabsContent value="product" keepMounted>{productEditor}</TabsContent>
+                                            <TabsContent value="content" keepMounted>
+                                                <ProductContentEditor
+                                                    productId={edit.id}
+                                                    name={edit.name}
+                                                    onBusyChange={setProductOperationPending}
+                                                />
+                                            </TabsContent>
+                                        </Tabs>
+                                    ) : productEditor}
                                 </fieldset>
                             </ShopDialog>
                         </>
@@ -876,8 +898,8 @@ function ProductEditor({
     const ar = p.translations?.find((t) => t.languageCode === 'ar');
     const [arName, setArName] = useState(ar?.name || ''),
         [arDescription, setArDescription] = useState(ar?.description || '');
-    const [videoLinks, setVideoLinks] = useState(product.videoUrls?.join('\n') ?? '');
-    const [videoError, setVideoError] = useState('');
+    const [videoLinks, setVideoLinks] = useState(product.videoUrls?.length ? product.videoUrls : ['']);
+    const [invalidVideoIndex, setInvalidVideoIndex] = useState(-1);
     const slug = customSlug ? p.slug : slugFromProductName(p.name);
     const field = (key: 'name' | 'slug' | 'description', value: string) =>
         set((prev) => ({ ...prev, [key]: value }));
@@ -905,19 +927,17 @@ function ProductEditor({
             onSubmit={(e) => {
                 e.preventDefault();
                 if (uploadInProgress.current) return;
-                const videoUrls = videoLinks.split('\n').map(link => link.trim()).filter(Boolean);
-                if (videoUrls.length > MAX_PRODUCT_VIDEOS) {
-                    setVideoError(t('shop.YouTube link limit', { count: MAX_PRODUCT_VIDEOS }));
-                    return;
-                }
-                if (videoUrls.some(link => !getYouTubeVideoId(link))) {
-                    setVideoError(t('shop.Invalid YouTube link'));
+                const urls = videoLinks.map(link => link.trim());
+                const invalidIndex = urls.findIndex(link => link && !getYouTubeVideoId(link));
+                setInvalidVideoIndex(invalidIndex);
+                if (invalidIndex !== -1) {
+                    e.currentTarget.querySelector<HTMLInputElement>(`[data-video-index="${invalidIndex}"]`)?.focus();
                     return;
                 }
                 void save({
                     ...p,
                     slug,
-                    videoUrls,
+                    videoUrls: urls.filter(Boolean),
                     removedVariantIds: product.variants
                         .filter(
                             (original) =>
@@ -1035,24 +1055,47 @@ function ProductEditor({
                 uploadImage={uploadImage}
                 onChange={(detailsAr) => set(prev => ({ ...prev, detailsAr }))}
             />
-            <label>
-                {t('shop.YouTube video links')}
-                <textarea
-                    dir="ltr"
-                    rows={3}
-                    value={videoLinks}
-                    aria-describedby="product-video-help"
-                    aria-invalid={Boolean(videoError)}
-                    onChange={(e) => {
-                        setVideoLinks(e.target.value);
-                        setVideoError('');
-                    }}
-                />
-            </label>
-            <p id="product-video-help" className="muted">
-                {t('shop.One YouTube link per line')}
-            </p>
-            {videoError && <p className="error" role="alert">{videoError}</p>}
+            <section aria-labelledby="product-video-heading">
+                <h3 id="product-video-heading">{t('shop.YouTube video links')}</h3>
+                <p id="product-video-help">{t('shop.YouTube link boxes help')}</p>
+                {videoLinks.map((link, index) => (
+                    <div className="product-video-row" key={index}>
+                        <label>
+                            {t('shop.YouTube link')}
+                            <input
+                                dir="ltr"
+                                type="url"
+                                maxLength={2048}
+                                value={link}
+                                data-video-index={index}
+                                aria-describedby={invalidVideoIndex === index ? 'product-video-error' : 'product-video-help'}
+                                aria-invalid={invalidVideoIndex === index}
+                                onChange={event => {
+                                    const value = event.target.value;
+                                    setVideoLinks(links => links.map((url, i) => i === index ? value : url));
+                                    if (invalidVideoIndex === index) setInvalidVideoIndex(-1);
+                                }}
+                            />
+                        </label>
+                        <button type="button" onClick={() => {
+                            setVideoLinks(links => links.filter((_, i) => i !== index));
+                            setInvalidVideoIndex(-1);
+                        }}>
+                            {t('shop.Remove video')}
+                        </button>
+                        {invalidVideoIndex === index && (
+                            <p id="product-video-error" className="error" role="alert">
+                                {t('shop.Invalid YouTube link')}
+                            </p>
+                        )}
+                    </div>
+                ))}
+                <button type="button" disabled={videoLinks.length >= MAX_PRODUCT_VIDEOS} onClick={() => {
+                    setVideoLinks(links => [...links, '']);
+                }}>
+                    {t('shop.Add video')}
+                </button>
+            </section>
             <h3>{t('shop.Variants & stock')}</h3>
             {p.variants.map((v, index) => (
                 <div
