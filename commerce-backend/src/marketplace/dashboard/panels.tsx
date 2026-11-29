@@ -366,11 +366,11 @@ export function SellingSectionPanel({ section }: { section: SellingSection }) {
                                 <fieldset disabled={busy} className="min-w-0">
                                     {edit?.id && canReadProductContent ? (
                                         <Tabs defaultValue="product" key={`${edit.id}-${activeChannel?.id}`}>
-                                            <TabsList className="product-editor-tabs">
-                                                <TabsTrigger value="product" disabled={productOperationPending}>
+                                            <TabsList className="product-editor-tabs" inert={productOperationPending}>
+                                                <TabsTrigger value="product">
                                                     {t('shop.Product')}
                                                 </TabsTrigger>
-                                                <TabsTrigger value="content" disabled={productOperationPending}>
+                                                <TabsTrigger value="content">
                                                     {t('shop.Specifications & help')}
                                                 </TabsTrigger>
                                             </TabsList>
