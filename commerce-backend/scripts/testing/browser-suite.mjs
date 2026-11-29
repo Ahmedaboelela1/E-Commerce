@@ -294,21 +294,19 @@ export async function browserSuite(
                     fullPage: true,
                 });
                 await page.goto(origin + '/en/product/suite-test-robot');
-                await page
-                    .getByRole('button', {name: 'Next image', exact: true})
-                    .click();
-                await page
-                    .getByRole('button', {name: 'Show image 2', exact: true})
-                    .waitFor();
-                assert.equal(
-                    await page
-                        .getByRole('button', {
-                            name: 'Show image 2',
-                            exact: true,
-                        })
-                        .getAttribute('aria-pressed'),
-                    'true',
-                );
+                const next = page.getByRole('button', { name: 'Next image', exact: true });
+                const previous = page.getByRole('button', { name: 'Previous image', exact: true });
+                const first = page.getByRole('button', { name: 'Show image 1', exact: true });
+                const second = page.getByRole('button', { name: 'Show image 2', exact: true });
+                const firstSource = await page.getByRole('img', { name: / — image 1$/ }).getAttribute('src');
+                await next.click({ delay: 250 });
+                assert.equal(await second.getAttribute('aria-pressed'), 'true');
+                const secondSource = await page.getByRole('img', { name: / — image 2$/ }).getAttribute('src');
+                assert.notEqual(secondSource, firstSource);
+                await previous.click({ delay: 250 });
+                assert.equal(await first.getAttribute('aria-pressed'), 'true');
+                await previous.press('Enter');
+                assert.equal(await second.getAttribute('aria-pressed'), 'true');
                 await page.screenshot({
                     path: path.join(
                         artifacts,
@@ -331,8 +329,16 @@ export async function browserSuite(
                 });
                 const guest = await browser.newContext({
                     viewport: {width: 390, height: 844},
+                    hasTouch: true,
                 });
                 const guestPage = await guest.newPage();
+                await guestPage.goto(origin + '/ar/product/suite-test-robot');
+                await guestPage.getByRole('button', { name: 'الصورة التالية', exact: true }).tap();
+                assert.equal(await guestPage.getByRole('button', { name: 'عرض الصورة 2', exact: true })
+                    .getAttribute('aria-pressed'), 'true');
+                await guestPage.getByRole('button', { name: 'الصورة السابقة', exact: true }).tap();
+                assert.equal(await guestPage.getByRole('button', { name: 'عرض الصورة 1', exact: true })
+                    .getAttribute('aria-pressed'), 'true');
                 await Promise.all([
                     guestPage.waitForResponse((r) =>
                         r.url().includes('/api/commerce/account'),
