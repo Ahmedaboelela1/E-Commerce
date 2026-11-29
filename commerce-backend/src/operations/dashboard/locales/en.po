@@ -335,15 +335,19 @@ msgstr "Description (Arabic)"
 msgid "shop.Description (English)"
 msgstr "Description (English)"
 
+#. js-lingui-explicit-id
 msgid "shop.YouTube video links"
 msgstr "YouTube video links"
 
+#. js-lingui-explicit-id
 msgid "shop.One YouTube link per line"
 msgstr "Paste one YouTube link per line. Videos appear below the product description and details."
 
+#. js-lingui-explicit-id
 msgid "shop.Invalid YouTube link"
 msgstr "Enter a valid YouTube video link on each line."
 
+#. js-lingui-explicit-id
 msgid "shop.YouTube link limit"
 msgstr "Enter up to {count} YouTube video links."
 
