@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import sharp from 'sharp';
 import { chromium } from '../../../node_modules/playwright/index.mjs';
 export async function marketplaceBrowserSuite(t, f, { orderId }) {
     const browser = await chromium.launch({
@@ -63,7 +64,10 @@ export async function marketplaceBrowserSuite(t, f, { orderId }) {
         await assertSingleNavigation(page);
         await page.getByRole('row').filter({ hasText: 'vendor-a-robot' })
             .getByRole('button', { name: 'Edit', exact: true }).click();
-        await page.getByRole('link', { name: 'Advanced product options', exact: true }).waitFor();
+        const editDialog = page.getByRole('dialog', { name: 'Edit product' });
+        await editDialog.getByRole('link', { name: 'Advanced product options', exact: true }).waitFor();
+        await page.keyboard.press('Escape');
+        await editDialog.waitFor({ state: 'hidden' });
         await page.getByRole('tab', { name: 'Payments', exact: true }).click();
         await page.getByRole('heading', { name: 'Cash on Delivery', exact: true }).waitFor();
         await page.getByRole('tab', { name: 'Orders', exact: true }).click();
@@ -216,6 +220,24 @@ export async function marketplaceBrowserSuite(t, f, { orderId }) {
                 .getByLabel('Price (EGP)', { exact: true })
                 .fill('145');
             await form.getByLabel('Stock', { exact: true }).fill('7');
+            const gallery = form.getByRole('region', { name: 'Product images' });
+            const description = form.getByRole('textbox', { name: 'Description (English)', exact: true });
+            await description.click();
+            await page.keyboard.type('A diagram of the robot');
+            const descriptionTools = form.getByRole('group', { name: 'Description (English)', exact: true });
+            async function uploadImage(group, name, background) {
+                const buffer = await sharp({create: {width: 40, height: 40, channels: 3, background}}).png().toBuffer();
+                const button = group.getByRole('button', { name: 'Add image', exact: true });
+                const [chooser] = await Promise.all([page.waitForEvent('filechooser'), button.click()]);
+                await chooser.setFiles({name, mimeType: 'image/png', buffer});
+                await group.getByText('Image added', {exact: true}).waitFor();
+                assert.equal(await button.getAttribute('data-status'), 'added');
+            }
+            await uploadImage(gallery, 'gallery.png', '#ee6611');
+            const galleryImage = gallery.locator('figure img');
+            assert.equal(await galleryImage.count(), 1);
+            const galleryUrl = await galleryImage.getAttribute('src');
+            await form.getByRole('checkbox', { name: 'Published', exact: true }).check();
             await form
                 .getByRole('button', { name: 'Save product' })
                 .click();
@@ -236,6 +258,24 @@ export async function marketplaceBrowserSuite(t, f, { orderId }) {
             assert.equal(await details.locator('strong').first().innerText(), 'Included accessories');
             assert.equal(await details.locator('li').innerText(), 'USB cable');
             assert.equal(await slug.inputValue(), 'custom-robot-kit');
+            const editDialog = page.getByRole('dialog', { name: 'Edit product' });
+            await editDialog.waitFor();
+            assert.equal(await description.innerText(), 'A diagram of the robot');
+            await uploadImage(descriptionTools, 'robot-diagram.png', '#1166ee');
+            const descriptionImage = description.getByRole('img', { name: 'robot-diagram.png' });
+            const descriptionUrl = await descriptionImage.getAttribute('src');
+            assert.notEqual(descriptionUrl, galleryUrl);
+            assert.equal(await galleryImage.count(), 1);
+            await form.getByRole('button', { name: 'Save product' }).click();
+            await editDialog.waitFor({ state: 'hidden' });
+            await page.getByRole('status').filter({ hasText: 'Saved' }).waitFor();
+            await page.getByRole('row').filter({hasText: 'Browser Seller Robot'})
+                .getByRole('button', {name: 'Edit'}).click();
+            await editDialog.waitFor();
+            assert.equal(await descriptionImage.getAttribute('src'), descriptionUrl);
+            assert.equal(await galleryImage.getAttribute('src'), galleryUrl);
+            await page.keyboard.press('Escape');
+            await editDialog.waitFor({ state: 'hidden' });
             await page
                 .getByRole('tab', {
                     name: 'Delivery rates',

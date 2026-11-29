@@ -19,3 +19,53 @@
 .sv-details-editor .tiptap ol { list-style: decimal; padding-inline-start: 1.6em; }
 .sv-details-editor .tiptap h3 { font-size: 1.2em; font-weight: 650; }
 .sv-details-editor .tiptap img { max-width: 100%; max-height: 24rem; height: auto; }
+
+.sv-image-upload {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.sv-market .sv-image-upload .sv-image-upload-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: auto;
+    height: auto;
+    min-height: 36px;
+    padding: 6px 10px;
+    border-color: #92b6d8;
+    color: var(--foreground);
+    background: var(--muted, #eef5fc);
+}
+
+.sv-market .sv-image-upload .sv-image-upload-button:hover,
+.sv-market .sv-image-upload .sv-image-upload-button:active {
+    background: #215ea3;
+    border-color: #215ea3;
+    color: white;
+}
+
+.sv-market .sv-image-upload .sv-image-upload-button[data-status="added"] {
+    border-color: #087f5b;
+    background: #087f5b;
+    color: white;
+}
+
+.sv-market .sv-image-upload .sv-image-upload-button[data-status="uploading"] {
+    opacity: 1;
+    cursor: progress;
+}
+
+.sv-image-upload-status {
+    font-size: 12px;
+    color: var(--muted-foreground);
+}
+
+.sv-image-upload-error {
+    flex-basis: 100%;
+    color: var(--destructive, #b91c1c);
+    font-size: 13px;
+}

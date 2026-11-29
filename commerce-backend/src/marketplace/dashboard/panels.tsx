@@ -1,6 +1,7 @@
 import { useLingui, api, useChannel } from '@vendure/dashboard';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ProductDetailsEditor } from './product-details-editor';
+import { ProductImageUpload } from './product-image-upload';
 import './product-details-editor.css';
 import './product-list.css';
 import { ShopDialog } from '../../dashboard/shop-dialog';
@@ -138,7 +139,8 @@ export type SellingSection =
 export function SellingSectionPanel({ section }: { section: SellingSection }) {
     const { _: t, i18n } = useLingui();
     const tab = section;
-    const addProductButton = useRef<HTMLButtonElement>(null);
+    const productEditorOpener = useRef<HTMLButtonElement>(null);
+    const [productUploadPending, setProductUploadPending] = useState(false);
     const { activeChannel } = useChannel();
     const [access, setAccess] = useState<Access | null>(null),
         [error, setError] = useState(''),
@@ -222,7 +224,6 @@ export function SellingSectionPanel({ section }: { section: SellingSection }) {
             setBusy(false);
         }
     }
-    const creating = edit !== null && !edit.id;
     const closeProductEditor = () => {
         setEdit(null);
         setError('');
@@ -233,7 +234,9 @@ export function SellingSectionPanel({ section }: { section: SellingSection }) {
             product={edit}
             access={access}
             vendors={vendors}
-            error={creating ? error : undefined}
+            error={error}
+            uploading={productUploadPending}
+            onUploadStateChange={setProductUploadPending}
             close={closeProductEditor}
             save={(input) =>
                 run(async () => {
@@ -246,7 +249,7 @@ export function SellingSectionPanel({ section }: { section: SellingSection }) {
     return (
         <section className="sv-market sv-market-embedded">
             <style>{styles}</style>
-            {error && !creating && (
+            {error && !edit && (
                 <p role="alert" className="error">
                     {error}
                 </p>
@@ -275,11 +278,11 @@ export function SellingSectionPanel({ section }: { section: SellingSection }) {
                                     />
                                 </label>
                                 <button
-                                    ref={addProductButton}
                                     type="button"
                                     className="primary"
                                     aria-haspopup="dialog"
-                                    onClick={() => {
+                                    onClick={(event) => {
+                                        productEditorOpener.current = event.currentTarget;
                                         setError('');
                                         setEdit(blankProduct());
                                     }}
@@ -328,9 +331,13 @@ export function SellingSectionPanel({ section }: { section: SellingSection }) {
                                                 </td>
                                                 <td>
                                                     <button
-                                                        onClick={() =>
-                                                            setEdit(p)
-                                                        }
+                                                        type="button"
+                                                        aria-haspopup="dialog"
+                                                        onClick={(event) => {
+                                                            productEditorOpener.current = event.currentTarget;
+                                                            setError('');
+                                                            setEdit(p);
+                                                        }}
                                                     >
                                                         {t('shop.Edit')}
                                                     </button>
@@ -344,18 +351,17 @@ export function SellingSectionPanel({ section }: { section: SellingSection }) {
                                 )}
                             </div>
                             <ShopDialog
-                                open={creating}
-                                busy={busy}
-                                title={t('shop.New product')}
+                                open={edit !== null}
+                                busy={busy || productUploadPending}
+                                title={edit?.id ? t('shop.Edit product') : t('shop.New product')}
                                 className="sv-market"
-                                opener={addProductButton}
+                                opener={productEditorOpener}
                                 onClose={closeProductEditor}
                             >
                                 <fieldset disabled={busy} className="min-w-0">
-                                    {creating && productEditor}
+                                    {productEditor}
                                 </fieldset>
                             </ShopDialog>
-                            {!creating && productEditor}
                         </>
                     )}
                     {tab === 'orders' && (
@@ -846,6 +852,8 @@ function ProductEditor({
     access,
     vendors,
     error,
+    uploading,
+    onUploadStateChange,
     save,
     close,
 }: {
@@ -853,26 +861,46 @@ function ProductEditor({
     access: Access;
     vendors: Vendor[];
     error?: string;
+    uploading: boolean;
+    onUploadStateChange: (pending: boolean) => void;
     save: (input: unknown) => Promise<void>;
     close: () => void;
 }) {
     const { _: t } = useLingui();
     const [p, set] = useState(product),
         [customSlug, setCustomSlug] = useState(Boolean(product.slug)),
-        [uploadError, setUploadError] = useState(''),
-        [uploading, setUploading] = useState(false);
+        [hasUploadedImage, setHasUploadedImage] = useState(false);
+    const uploadInProgress = useRef(false);
     const ar = p.translations?.find((t) => t.languageCode === 'ar');
     const [arName, setArName] = useState(ar?.name || ''),
         [arDescription, setArDescription] = useState(ar?.description || '');
     const slug = customSlug ? p.slug : slugFromProductName(p.name);
     const field = (key: 'name' | 'slug' | 'description', value: string) =>
         set((prev) => ({ ...prev, [key]: value }));
+    const uploadImage = async (file: File): Promise<Image> => {
+        if (uploadInProgress.current) throw new Error(t('shop.Uploading image'));
+        uploadInProgress.current = true;
+        onUploadStateChange(true);
+        try {
+            const result = await api.uploadWithProgress<{ uploadMarketplaceImage: Image }>(
+                'mutation($file:Upload!,$vendorId:ID){uploadMarketplaceImage(file:$file,vendorId:$vendorId)}',
+                { file, vendorId: access.sellerId || p.ownerId || null },
+                { timeoutMs: 60_000 },
+            );
+            if (!result.success) throw new Error(t('shop.Upload failed'));
+            setHasUploadedImage(true);
+            return result.data.uploadMarketplaceImage;
+        } finally {
+            uploadInProgress.current = false;
+            onUploadStateChange(false);
+        }
+    };
     return (
         <form
-            className={p.id ? 'panel' : undefined}
             aria-label={t('shop.Product editor')}
             onSubmit={(e) => {
                 e.preventDefault();
+                if (uploadInProgress.current) return;
                 void save({
                     ...p,
                     slug,
@@ -891,7 +919,6 @@ function ProductEditor({
                 });
             }}
         >
-            {p.id && <h2>{t('shop.Edit product')}</h2>}
             <p>
                 {access.pricesIncludeTax
                     ? t('shop.Prices include store tax')
@@ -903,7 +930,7 @@ function ProductEditor({
                         {t('shop.Seller')}
                         <select
                             value={p.ownerId || ''}
-                            disabled={!!p.id || p.assets.length > 0}
+                            disabled={!!p.id || p.assets.length > 0 || uploading || hasUploadedImage}
                             onChange={(e) =>
                                 set({
                                     ...p,
@@ -958,25 +985,42 @@ function ProductEditor({
                     />
                 </label>
             </div>
-            <label>
-                {t('shop.Description (English)')}
-                <textarea
-                    value={p.description}
-                    onChange={(e) => field('description', e.target.value)}
-                />
-            </label>
-            <label>
-                {t('shop.Description (Arabic)')}
-                <textarea
-                    dir="rtl"
-                    value={arDescription}
-                    onChange={(e) => setArDescription(e.target.value)}
-                />
-            </label>
-            <ProductDetailsEditor label={t('shop.Details (English)')} direction="ltr" value={p.detailsEn || ''} assets={p.assets}
-                onChange={detailsEn => set(prev => ({ ...prev, detailsEn }))}/>
-            <ProductDetailsEditor label={t('shop.Details (Arabic)')} direction="rtl" value={p.detailsAr || ''} assets={p.assets}
-                onChange={detailsAr => set(prev => ({ ...prev, detailsAr }))}/>
+            <ProductDetailsEditor
+                label={t('shop.Description (English)')}
+                direction="ltr"
+                description
+                value={p.description}
+                uploading={uploading}
+                uploadImage={uploadImage}
+                onChange={(content) => field('description', content)}
+            />
+            <ProductDetailsEditor
+                label={t('shop.Description (Arabic)')}
+                direction="rtl"
+                description
+                value={arDescription}
+                uploading={uploading}
+                uploadImage={uploadImage}
+                onChange={setArDescription}
+            />
+            <ProductDetailsEditor
+                label={t('shop.Details (English)')}
+                direction="ltr"
+                value={p.detailsEn || ''}
+                assets={p.assets}
+                uploading={uploading}
+                uploadImage={uploadImage}
+                onChange={(detailsEn) => set(prev => ({ ...prev, detailsEn }))}
+            />
+            <ProductDetailsEditor
+                label={t('shop.Details (Arabic)')}
+                direction="rtl"
+                value={p.detailsAr || ''}
+                assets={p.assets}
+                uploading={uploading}
+                uploadImage={uploadImage}
+                onChange={(detailsAr) => set(prev => ({ ...prev, detailsAr }))}
+            />
             <h3>{t('shop.Variants & stock')}</h3>
             {p.variants.map((v, index) => (
                 <div
@@ -1147,78 +1191,38 @@ function ProductEditor({
                     </a>
                 </p>
             )}
-            <h3>{t('shop.Product images')}</h3>
-            <div className="images">
-                {p.assets.map((image) => (
-                    <figure key={image.id}>
-                        <img src={image.preview} alt={image.name} />
-                        <figcaption>
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    set({
-                                        ...p,
-                                        assets: p.assets.filter(
-                                            (a) => a.id !== image.id,
-                                        ),
-                                    })
-                                }
-                            >
-                                {t('shop.Remove')}
-                            </button>
-                        </figcaption>
-                    </figure>
-                ))}
-            </div>
-            <label>
-                {t('shop.Upload image, max 5 MB')}
-                <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
+            <section aria-label={t('shop.Product images')}>
+                <h3>{t('shop.Product images')}</h3>
+                <div className="images">
+                    {p.assets.map((image) => (
+                        <figure key={image.id}>
+                            <img src={image.preview} alt={image.name} />
+                            <figcaption>
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        set({
+                                            ...p,
+                                            assets: p.assets.filter(
+                                                (a) => a.id !== image.id,
+                                            ),
+                                        })
+                                    }
+                                >
+                                    {t('shop.Remove')}
+                                </button>
+                            </figcaption>
+                        </figure>
+                    ))}
+                </div>
+                <ProductImageUpload
                     disabled={uploading}
-                    onChange={async (e) => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        setUploading(true);
-                        setUploadError('');
-                        try {
-                            const result = await api.uploadWithProgress<{
-                                uploadMarketplaceImage: Image;
-                            }>(
-                                'mutation($file:Upload!,$vendorId:ID){uploadMarketplaceImage(file:$file,vendorId:$vendorId)}',
-                                {
-                                    file,
-                                    vendorId:
-                                        access.sellerId || p.ownerId || null,
-                                },
-                            );
-                            if (!result.success)
-                                throw Error(t('shop.Upload failed'));
-                            set((prev) => ({
-                                ...prev,
-                                assets: [
-                                    ...prev.assets,
-                                    result.data.uploadMarketplaceImage,
-                                ],
-                            }));
-                        } catch (error) {
-                            setUploadError(
-                                error instanceof Error
-                                    ? error.message
-                                    : t('shop.Upload failed'),
-                            );
-                        } finally {
-                            setUploading(false);
-                            e.target.value = '';
-                        }
+                    onUpload={async (file) => {
+                        const asset = await uploadImage(file);
+                        set((prev) => ({ ...prev, assets: [...prev.assets, asset] }));
                     }}
                 />
-            </label>
-            {uploadError && (
-                <p role="alert" className="error">
-                    {uploadError}
-                </p>
-            )}
+            </section>
             <label>
                 <span>
                     <input
@@ -1236,7 +1240,7 @@ function ProductEditor({
                 <button className="primary" disabled={uploading}>
                     {t('shop.Save product')}
                 </button>
-                <button type="button" onClick={close}>
+                <button type="button" onClick={close} disabled={uploading}>
                     {t('shop.Close')}
                 </button>
             </div>
