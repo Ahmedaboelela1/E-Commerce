@@ -69,3 +69,30 @@
     color: var(--destructive, #b91c1c);
     font-size: 13px;
 }
+
+.sv-market .product-video-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 8px;
+    margin-block: 10px;
+}
+.sv-market .product-video-row label {
+    flex: 1 1 16rem;
+    min-width: 0;
+    margin: 0;
+}
+.sv-market .product-video-row .error {
+    flex-basis: 100%;
+}
+.sv-market .product-editor-tabs {
+    height: auto;
+    max-width: 100%;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+.sv-market .product-editor-tabs button[data-active] {
+    background: #087f5b;
+    border-color: #087f5b;
+    color: white;
+}

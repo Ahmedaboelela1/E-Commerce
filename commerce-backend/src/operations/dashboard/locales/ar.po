@@ -8,8 +8,8 @@ msgid "shop.— comparison & help"
 msgstr "— المقارنة والمساعدة"
 
 #. js-lingui-explicit-id
-msgid "shop.· Actual specifications, help resources and stock-tracked product bundles"
-msgstr "· المواصفات وملفات المساعدة وباقات المنتجات المرتبطة بالمخزون"
+msgid "shop.· Stock-tracked product bundles"
+msgstr "· باقات منتجات مرتبطة بالمخزون"
 
 #. js-lingui-explicit-id
 msgid "shop.· Quotation requests, returns and consent-based notifications"
@@ -340,16 +340,32 @@ msgid "shop.YouTube video links"
 msgstr "روابط فيديوهات YouTube"
 
 #. js-lingui-explicit-id
-msgid "shop.One YouTube link per line"
-msgstr "الصق رابط YouTube واحدًا في كل سطر. تظهر الفيديوهات أسفل وصف المنتج وتفاصيله."
+msgid "shop.YouTube link boxes help"
+msgstr "أضف رابط YouTube واحدًا في كل خانة. تظهر الفيديوهات أسفل تفاصيل المنتج."
 
 #. js-lingui-explicit-id
 msgid "shop.Invalid YouTube link"
-msgstr "أدخل رابط فيديو YouTube صالحًا في كل سطر."
+msgstr "أدخل رابط فيديو YouTube صالحًا."
 
 #. js-lingui-explicit-id
-msgid "shop.YouTube link limit"
-msgstr "يمكنك إدخال {count} روابط فيديو من YouTube كحد أقصى."
+msgid "shop.YouTube link"
+msgstr "رابط YouTube"
+
+#. js-lingui-explicit-id
+msgid "shop.Add video"
+msgstr "إضافة فيديو"
+
+#. js-lingui-explicit-id
+msgid "shop.Remove video"
+msgstr "حذف الفيديو"
+
+#. js-lingui-explicit-id
+msgid "shop.Specifications & help"
+msgstr "المواصفات والمساعدة"
+
+#. js-lingui-explicit-id
+msgid "shop.Loading product content"
+msgstr "جارٍ تحميل محتوى المنتج…"
 
 #. js-lingui-explicit-id
 msgid "shop.Details (Arabic)"

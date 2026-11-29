@@ -8,8 +8,8 @@ msgid "shop.— comparison & help"
 msgstr "— comparison & help"
 
 #. js-lingui-explicit-id
-msgid "shop.· Actual specifications, help resources and stock-tracked product bundles"
-msgstr "· Actual specifications, help resources and stock-tracked product bundles"
+msgid "shop.· Stock-tracked product bundles"
+msgstr "· Stock-tracked product bundles"
 
 #. js-lingui-explicit-id
 msgid "shop.· Quotation requests, returns and consent-based notifications"
@@ -340,16 +340,32 @@ msgid "shop.YouTube video links"
 msgstr "YouTube video links"
 
 #. js-lingui-explicit-id
-msgid "shop.One YouTube link per line"
-msgstr "Paste one YouTube link per line. Videos appear below the product description and details."
+msgid "shop.YouTube link boxes help"
+msgstr "Add one YouTube link per box. Videos appear below the product details."
 
 #. js-lingui-explicit-id
 msgid "shop.Invalid YouTube link"
-msgstr "Enter a valid YouTube video link on each line."
+msgstr "Enter a valid YouTube video link."
 
 #. js-lingui-explicit-id
-msgid "shop.YouTube link limit"
-msgstr "Enter up to {count} YouTube video links."
+msgid "shop.YouTube link"
+msgstr "YouTube link"
+
+#. js-lingui-explicit-id
+msgid "shop.Add video"
+msgstr "Add video"
+
+#. js-lingui-explicit-id
+msgid "shop.Remove video"
+msgstr "Remove video"
+
+#. js-lingui-explicit-id
+msgid "shop.Specifications & help"
+msgstr "Specifications & help"
+
+#. js-lingui-explicit-id
+msgid "shop.Loading product content"
+msgstr "Loading product content…"
 
 #. js-lingui-explicit-id
 msgid "shop.Details (Arabic)"

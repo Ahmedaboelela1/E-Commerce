@@ -6,21 +6,10 @@ import {
     usePermissions,
 } from '@vendure/dashboard';
 import {useEffect, useState} from 'react';
-import {ManualUpload} from './manual-upload';
+import {css, Feedback, useWork} from './shared';
 
 type Variant = {id: string; name: string; sku: string; priceWithTax: number};
 type Product = {id: string; name: string; variants: Variant[]};
-type Resource = {kind: string; title: string; url: string; assetId?: string};
-type Content = {
-    specs: {
-        ageRange: string;
-        programming: string;
-        boxContents: string;
-        competitions: string;
-    };
-    resources: Resource[];
-    faqs: Array<{question: string; answer: string}>;
-};
 type Component = {
     variantId: string;
     quantity: number;
@@ -90,11 +79,6 @@ type Settings = {
 type Download = {filename: string; mimeType: string; dataBase64: string};
 const request = <T,>(q: string, v?: Record<string, unknown>) =>
     api.query<T>(q, v);
-const emptyContent = (): Content => ({
-    specs: {ageRange: '', programming: '', boxContents: '', competitions: ''},
-    resources: [],
-    faqs: [],
-});
 const emptyBundle = (): Bundle => ({
     name: '',
     description: '',
@@ -109,49 +93,11 @@ const amount = (v: number) =>
         style: 'currency',
         currency: 'EGP',
     }).format(v / 100);
-const css = `.sg{padding:24px;max-width:1400px;margin:auto}.sg h1{font-size:28px;font-weight:700}.sg h2{font-size:20px;font-weight:650;margin:12px 0}.sg h3{font-size:16px;font-weight:650;margin:10px 0}.sg p{margin:8px 0;font-size:14px;line-height:1.7}.sg .muted{color:var(--muted-foreground,#64748b);font-size:13px}.sg .box{border:1px solid var(--border,#dce5ed);border-radius:14px;padding:20px;margin:16px 0;background:var(--card,#fff)}.sg .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}.sg label{display:block;font-size:13px;font-weight:600;margin:12px 0}.sg input:not([type=checkbox]),.sg select,.sg textarea{display:block;width:100%;border:1px solid var(--border,#d1dce5);border-radius:9px;background:var(--background,#fff);padding:10px;margin-top:5px;color:inherit}.sg button,.sg a.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--border,#d1dce5);border-radius:10px;padding:10px 16px;font-size:14px;font-weight:600;background:var(--background,#fff);cursor:pointer;text-decoration:none}.sg button.primary{background:#087e55;color:white;border-color:#087e55}.sg button:disabled,.sg fieldset:disabled{opacity:.5;cursor:not-allowed}.sg .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sg .error{background:#fff0f1;color:#b91c1c;padding:14px;border-radius:10px}.sg .success{background:#eaf7ef;color:#087e55;padding:14px;border-radius:10px}.sg table{width:100%;border-collapse:collapse;font-size:14px}.sg th,.sg td{text-align:start;padding:12px;border-bottom:1px solid var(--border,#dce5ed);vertical-align:top}.sg .table{overflow:auto}.sg input[type=checkbox]{margin-inline-end:8px}.sg .prose{white-space:pre-wrap;overflow-wrap:anywhere}`;
-function useWork() {
-    const { _: t } = useLingui();
-    const [busy, setBusy] = useState(false),
-        [error, setError] = useState(''),
-        [message, setMessage] = useState('');
-    const run = async (fn: () => Promise<void>) => {
-        setBusy(true);
-        setError('');
-        setMessage('');
-        try {
-            await fn();
-        } catch (e) {
-            setError(e instanceof Error ? e.message : t('shop.Request failed'));
-        } finally {
-            setBusy(false);
-        }
-    };
-    return {busy, error, message, setMessage, run};
-}
-function Feedback({work}: {work: ReturnType<typeof useWork>}) {
-    return (
-        <>
-            {work.error && (
-                <p role="alert" className="error">
-                    {work.error}
-                </p>
-            )}
-            {work.message && (
-                <p role="status" className="success">
-                    {work.message}
-                </p>
-            )}
-        </>
-    );
-}
 function ProductPicker({
     disabled = false,
-    onProduct,
     onVariant,
 }: {
     disabled?: boolean;
-    onProduct?: (p: Product) => void;
     onVariant?: (v: Variant) => void;
 }) {
     const { _: t } = useLingui();
@@ -202,11 +148,7 @@ function ProductPicker({
                 <select
                     value={selected}
                     disabled={disabled}
-                    onChange={(e) => {
-                        setSelected(e.target.value);
-                        const p = items.find((i) => i.id === e.target.value);
-                        if (p) onProduct?.(p);
-                    }}
+                    onChange={(e) => setSelected(e.target.value)}
                 >
                     <option value="">{t('shop.Choose a product')}</option>
                     {items.map((p) => (
@@ -236,65 +178,11 @@ function CatalogPage() {
     const {hasPermissions:nativePermissions} = usePermissions();
     const hasPermissions=(permissions:string[])=>nativePermissions(permissions)||(nativePermissions(['ManageStore'])&&permissions.some(p=>['ReadOrder','UpdateOrder','ReadCatalog','UpdateCatalog','CreatePromotion'].includes(p)));
     const work = useWork();
-    const [product, setProduct] = useState<Product | null>(null),
-        [language, setLanguage] = useState('en'),
-        [content, setContent] = useState<Content>(emptyContent),
-        [version, setVersion] = useState(0),
-        [loaded, setLoaded] = useState('');
-    const [uploadingManual, setUploadingManual] = useState<number | null>(null);
-    const [manualError, setManualError] = useState<{index: number; message: string} | null>(null);
     const [bundles, setBundles] = useState<Bundle[]>([]),
         [bundle, setBundle] = useState<Bundle>(emptyBundle),
         [skip, setSkip] = useState(0),
         [total, setTotal] = useState(0);
-    const contentBusy = work.busy || uploadingManual !== null;
-    const canEdit = hasPermissions(['UpdateCatalog']);
-    const canBundle = canEdit && hasPermissions(['CreatePromotion']);
-    const updateResource = (index: number, update: (resource: Resource) => Resource) => {
-        setContent((current) => ({
-            ...current,
-            resources: current.resources.map((resource, i) => i === index ? update(resource) : resource),
-        }));
-    };
-    const uploadManual = async (productId: string, index: number, file: File) => {
-        if (contentBusy) return;
-        setManualError(null);
-        work.setMessage('');
-        if (file.size > 10 * 1024 * 1024) {
-            setManualError({index, message: t('shop.PDF size limit')});
-            return;
-        }
-        setUploadingManual(index);
-        try {
-            const result = await api.uploadWithProgress<{
-                uploadShopProductManual: {assetId: string; url: string};
-            }>(
-                'mutation($productId:ID!,$file:Upload!){uploadShopProductManual(productId:$productId,file:$file)}',
-                {productId, file},
-                {timeoutMs: 60_000},
-            );
-            if (!result.success) {
-                const message = result.code === 'FILE_TOO_LARGE'
-                    ? t('shop.PDF server size limit')
-                    : result.code === 'TIMEOUT'
-                      ? t('shop.PDF upload timed out')
-                      : t('shop.PDF upload failed');
-                setManualError({index, message});
-                return;
-            }
-            const {assetId, url} = result.data.uploadShopProductManual;
-            updateResource(index, (resource) => ({
-                ...resource,
-                title: resource.title || file.name.replace(/\.pdf$/i, '').slice(0, 160),
-                assetId,
-                url,
-            }));
-        } catch {
-            setManualError({index, message: t('shop.PDF upload failed')});
-        } finally {
-            setUploadingManual(null);
-        }
-    };
+    const canBundle = hasPermissions(['UpdateCatalog']) && hasPermissions(['CreatePromotion']);
     const loadBundles = async () => {
         const d = await request<{
             shopAdminBundles: {items: Bundle[]; total: number};
@@ -305,32 +193,6 @@ function CatalogPage() {
     useEffect(() => {
         void work.run(loadBundles);
     }, [skip]);
-    useEffect(() => {
-        let active = true;
-        if (!product) return;
-        const key = product.id + ':' + language;
-        void request<{shopCatalogContent: {content: Content; version: number}}>(
-            'query($id:ID!,$language:String){shopCatalogContent(productId:$id,languageCode:$language)}',
-            {id: product.id, language},
-        )
-            .then((d) => {
-                if (active) {
-                    setContent(d.shopCatalogContent.content);
-                    setVersion(d.shopCatalogContent.version);
-                    setLoaded(key);
-                    setManualError(null);
-                }
-            })
-            .catch((e) => {
-                if (active)
-                    void work.run(async () => {
-                        throw e;
-                    });
-            });
-        return () => {
-            active = false;
-        };
-    }, [product?.id, language]);
     if (!hasPermissions(['ReadCatalog']))
         return <p>{t('shop.Catalog permission required.')}</p>;
     return (
@@ -338,12 +200,11 @@ function CatalogPage() {
             <style>{css}</style>
             <h1>{t('shop.Catalog tools')}</h1>
             <p className="muted">
-                {activeChannel?.code} {t('shop.· Actual specifications, help resources and stock-tracked product bundles')}
+                {activeChannel?.code} {t('shop.· Stock-tracked product bundles')}
             </p>
             <Feedback work={work} />
             <ProductPicker
-                disabled={contentBusy}
-                onProduct={setProduct}
+                disabled={work.busy}
                 onVariant={(v) =>
                     setBundle((b) => ({
                         ...b,
@@ -367,266 +228,6 @@ function CatalogPage() {
                     }))
                 }
             />
-            {product && (
-                <form
-                    className="box"
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        if (!canEdit || contentBusy || loaded !== product.id + ':' + language) return;
-                        void work.run(async () => {
-                            const d = await request<{
-                                saveShopProductContent: {version: number};
-                            }>(
-                                'mutation($id:ID!,$language:String!,$input:JSON!,$version:Int!){saveShopProductContent(productId:$id,languageCode:$language,input:$input,version:$version)}',
-                                {
-                                    id: product.id,
-                                    language,
-                                    input: content,
-                                    version,
-                                },
-                            );
-                            setVersion(d.saveShopProductContent.version);
-                            work.setMessage(
-                                t('shop.Product content saved'),
-                            );
-                        });
-                    }}
-                >
-                    <h2>
-                        {product.name} {t('shop.— comparison & help')}
-                    </h2>
-                    <label>
-                        {t('shop.Language')}
-                        <select
-                            value={language}
-                            disabled={contentBusy}
-                            onChange={(e) => setLanguage(e.target.value)}
-                        >
-                            <option value="en">{t('shop.English')}</option>
-                            <option value="ar">{t('shop.Arabic')}</option>
-                        </select>
-                    </label>
-                    <fieldset
-                        disabled={
-                            !canEdit ||
-                            contentBusy ||
-                            loaded !== product.id + ':' + language
-                        }
-                    >
-                        <p className="muted">
-                            {t('shop.Only enter manufacturer-confirmed information. Empty fields appear as not provided.')}
-                        </p>
-                        <div className="grid">
-                            {Object.entries({
-                                ageRange: t('shop.Age range'),
-                                programming: t('shop.Programming'),
-                                boxContents: t('shop.In the box'),
-                                competitions:
-                                    t('shop.Suitable competitions'),
-                            }).map(([key, label]) => (
-                                <label key={key}>
-                                    {label}
-                                    <textarea
-                                        rows={3}
-                                        value={
-                                            content.specs[
-                                                key as keyof Content['specs']
-                                            ]
-                                        }
-                                        onChange={(e) =>
-                                            setContent({
-                                                ...content,
-                                                specs: {
-                                                    ...content.specs,
-                                                    [key]: e.target.value,
-                                                },
-                                            })
-                                        }
-                                    />
-                                </label>
-                            ))}
-                        </div>
-                        <h3>{t('shop.Help resources')}</h3>
-                        {content.resources.map((r, i) => (
-                            <div className="box" key={i}>
-                                <div className="grid">
-                                    <label>
-                                        {t('shop.Type')}
-                                        <select
-                                            value={r.kind}
-                                            onChange={(e) => {
-                                                const kind = e.target.value;
-                                                if (manualError?.index === i) setManualError(null);
-                                                updateResource(i, (resource) => ({
-                                                    ...resource,
-                                                    kind,
-                                                    url: resource.assetId ? '' : resource.url,
-                                                    assetId: undefined,
-                                                }));
-                                            }}
-                                        >
-                                            {[
-                                                'manual',
-                                                'video',
-                                                'code',
-                                                'link',
-                                            ].map((k) => (
-                                                <option key={k} value={k}>{t(`shop.resource.${k}`)}</option>
-                                            ))}
-                                        </select>
-                                    </label>
-                                    <label>
-                                        {t('shop.Title')}
-                                        <input
-                                            value={r.title}
-                                            maxLength={160}
-                                            required
-                                            onChange={(e) => {
-                                                const title = e.target.value;
-                                                updateResource(i, (resource) => ({...resource, title}));
-                                            }}
-                                        />
-                                    </label>
-                                    <label>
-                                        {t('shop.HTTPS link')}
-                                        <input
-                                            type="url"
-                                            value={r.url}
-                                            required
-                                            onChange={(e) => {
-                                                const url = e.target.value;
-                                                updateResource(i, (resource) => ({...resource, url, assetId: undefined}));
-                                            }}
-                                        />
-                                    </label>
-                                </div>
-                                {r.kind === 'manual' && (
-                                    <ManualUpload
-                                        attached={r.assetId != null}
-                                        uploading={uploadingManual === i}
-                                        error={manualError?.index === i ? manualError.message : undefined}
-                                        onFile={(file) => void uploadManual(product.id, i, file)}
-                                    />
-                                )}
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setContent((current) => ({
-                                            ...current,
-                                            resources: current.resources.filter((_, n) => n !== i),
-                                        }));
-                                        setManualError(null);
-                                    }}
-                                >
-                                    {t('shop.Remove')}
-                                </button>
-                            </div>
-                        ))}
-                        <button
-                            type="button"
-                            disabled={content.resources.length >= 20}
-                            onClick={() =>
-                                setContent({
-                                    ...content,
-                                    resources: [
-                                        ...content.resources,
-                                        {kind: 'manual', title: '', url: ''},
-                                    ],
-                                })
-                            }
-                        >
-                            {t('shop.Add resource')}
-                        </button>
-                        <h3>{t('shop.Frequently asked questions')}</h3>
-                        {content.faqs.map((q, i) => (
-                            <div className="box" key={i}>
-                                <label>
-                                    {t('shop.Question')}
-                                    <input
-                                        value={q.question}
-                                        required
-                                        maxLength={300}
-                                        onChange={(e) =>
-                                            setContent({
-                                                ...content,
-                                                faqs: content.faqs.map(
-                                                    (x, n) =>
-                                                        n === i
-                                                            ? {
-                                                                  ...x,
-                                                                  question:
-                                                                      e.target
-                                                                          .value,
-                                                              }
-                                                            : x,
-                                                ),
-                                            })
-                                        }
-                                    />
-                                </label>
-                                <label>
-                                    {t('shop.Answer')}
-                                    <textarea
-                                        value={q.answer}
-                                        required
-                                        rows={3}
-                                        maxLength={3000}
-                                        onChange={(e) =>
-                                            setContent({
-                                                ...content,
-                                                faqs: content.faqs.map(
-                                                    (x, n) =>
-                                                        n === i
-                                                            ? {
-                                                                  ...x,
-                                                                  answer: e
-                                                                      .target
-                                                                      .value,
-                                                              }
-                                                            : x,
-                                                ),
-                                            })
-                                        }
-                                    />
-                                </label>
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        setContent({
-                                            ...content,
-                                            faqs: content.faqs.filter(
-                                                (_, n) => n !== i,
-                                            ),
-                                        })
-                                    }
-                                >
-                                    {t('shop.Remove')}
-                                </button>
-                            </div>
-                        ))}
-                        <div className="actions">
-                            <button
-                                type="button"
-                                disabled={content.faqs.length >= 30}
-                                onClick={() =>
-                                    setContent({
-                                        ...content,
-                                        faqs: [
-                                            ...content.faqs,
-                                            {question: '', answer: ''},
-                                        ],
-                                    })
-                                }
-                            >
-                                {t('shop.Add question')}
-                            </button>
-                            <button className="primary">
-                                {t('shop.Save product content')}
-                            </button>
-                        </div>
-                    </fieldset>
-                </form>
-            )}
             <section className="box">
                 <h2>{t('shop.Existing bundles')}</h2>
                 <div className="table">
