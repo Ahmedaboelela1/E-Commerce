@@ -453,23 +453,43 @@ export async function growthBrowserSuite(
                     exact: true,
                 })
                 .fill('Browser Python specification');
-            await admin.getByRole('button', {name: 'Add resource', exact: true}).click();
-            await admin.getByRole('textbox', {name: 'Title', exact: true}).last().fill('Assembly Guide');
-            const pdf = new PDFDocument();
-            const chunks = [];
-            pdf.on('data', chunk => chunks.push(chunk));
-            const finished = once(pdf, 'end');
-            pdf.text('Assembly instructions for the synthetic test product');
-            pdf.end();
-            await finished;
-            const [chooser] = await Promise.all([
-                admin.waitForEvent('filechooser'),
-                admin.getByRole('button', {name: 'Upload PDF', exact: true}).last().click(),
-            ]);
-            await chooser.setFiles({name: 'assembly-guide.pdf', mimeType: 'application/pdf', buffer: Buffer.concat(chunks)});
+            async function uploadManualFile(name, buffer) {
+                const [chooser] = await Promise.all([
+                    admin.waitForEvent('filechooser'),
+                    admin.getByRole('button', {name: 'Upload PDF', exact: true}).last().click(),
+                ]);
+                await chooser.setFiles({name, mimeType: 'application/pdf', buffer});
+            }
+            async function addManual(title) {
+                await admin.getByRole('button', {name: 'Add resource', exact: true}).click();
+                await admin.getByRole('textbox', {name: 'Title', exact: true}).last().fill(title);
+            }
+            async function testPdf(text, padding = 0) {
+                const pdf = new PDFDocument();
+                const chunks = [];
+                pdf.on('data', chunk => chunks.push(chunk));
+                const finished = once(pdf, 'end');
+                pdf.text(text);
+                pdf.end();
+                await finished;
+                return Buffer.concat([...chunks, Buffer.alloc(padding)]);
+            }
+            await addManual('Assembly Guide');
+            await uploadManualFile('assembly-guide.pdf', await testPdf('Assembly instructions'));
             await admin.getByText('PDF attached', {exact: true}).waitFor();
-            const uploadedUrl = await admin.getByRole('textbox', {name: 'HTTPS link', exact: true}).last().inputValue();
-            assert.match(uploadedUrl, /\.pdf$/);
+            const firstUrl = await admin.getByRole('textbox', {name: 'HTTPS link', exact: true}).last().inputValue();
+            assert.match(firstUrl, /\.pdf$/);
+
+            await addManual('Programming Guide');
+            await uploadManualFile('invalid.pdf', Buffer.from('Invalid file'));
+            await admin.getByText('Could not upload this PDF.', {exact: false}).waitFor();
+            assert.equal(await admin.getByText('PDF attached', {exact: true}).count(), 1);
+
+            await uploadManualFile('programming-guide.pdf', await testPdf('Programming instructions', 4096));
+            await admin.getByText('PDF attached', {exact: true}).nth(1).waitFor();
+            const secondUrl = await admin.getByRole('textbox', {name: 'HTTPS link', exact: true}).last().inputValue();
+            assert.match(secondUrl, /\.pdf$/);
+            assert.notEqual(secondUrl, firstUrl);
             await admin
                 .getByRole('button', {
                     name: 'Save product content',
@@ -484,13 +504,15 @@ export async function growthBrowserSuite(
             const manualPage = await browser.newPage();
             try {
                 await manualPage.goto(origin + '/en/product/suite-test-robot');
-                const manual = manualPage.getByRole('link', {name: /Assembly Guide/});
-                await manual.waitFor();
-                assert.equal(await manual.getAttribute('href'), uploadedUrl);
-                const pdfResponse = await manualPage.request.get(uploadedUrl);
-                assert.equal(pdfResponse.ok(), true);
-                assert.match(pdfResponse.headers()['content-type'], /^application\/pdf/);
-                assert.match((await pdfResponse.body()).subarray(0, 12).toString(), /^%PDF-/);
+                for (const [name, url] of [[/Assembly Guide/, firstUrl], [/Programming Guide/, secondUrl]]) {
+                    const manual = manualPage.getByRole('link', {name});
+                    await manual.waitFor();
+                    assert.equal(await manual.getAttribute('href'), url);
+                    const pdfResponse = await manualPage.request.get(url);
+                    assert.equal(pdfResponse.ok(), true);
+                    assert.match(pdfResponse.headers()['content-type'], /^application\/pdf/);
+                    assert.match((await pdfResponse.body()).subarray(0, 12).toString(), /^%PDF-/);
+                }
                 await manualPage.getByRole('link', {name: /Test manual/}).waitFor();
             } finally {
                 await manualPage.close();

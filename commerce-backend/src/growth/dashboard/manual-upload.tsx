@@ -2,9 +2,10 @@ import {useLingui} from '@vendure/dashboard';
 import {FileUp, LoaderCircle} from 'lucide-react';
 import {useRef} from 'react';
 
-export function ManualUpload({attached, uploading, onFile}: {
+export function ManualUpload({attached, uploading, error, onFile}: {
     attached: boolean;
     uploading: boolean;
+    error?: string;
     onFile: (file: File) => void;
 }) {
     const {_: t} = useLingui();
@@ -34,6 +35,7 @@ export function ManualUpload({attached, uploading, onFile}: {
                 }}
             />
             {attached && <span role="status" className="muted">{t('shop.PDF attached')}</span>}
+            {error && <span role="alert" className="error">{error}</span>}
         </div>
     );
 }

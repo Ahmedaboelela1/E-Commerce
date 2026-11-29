@@ -89,8 +89,12 @@ export class CatalogToolsService {
             chunks.push(Buffer.from(chunk));
         }
         const pdf = Buffer.concat(chunks);
-        if (!/^%PDF-(?:1\.[0-7]|2\.0)(?:\r|\n)/.test(pdf.subarray(0, 12).toString('latin1')) ||
-            !/%%EOF[\x00\t\n\f\r ]*$/.test(pdf.subarray(-1024).toString('latin1'))) {
+        const header = pdf.subarray(0, 12).toString('latin1');
+        const eof = pdf.lastIndexOf('%%EOF');
+        // Some exporters pad the file after the final marker.
+        const hasPdfEnding = eof !== -1 &&
+            /^[\x00\t\n\f\r ]*$/.test(pdf.subarray(eof + 5).toString('latin1'));
+        if (!/^%PDF-(?:1\.[0-7]|2\.0)(?:\r|\n)/.test(header) || !hasPdfEnding) {
             throw new UserInputError('Choose a valid PDF file');
         }
 

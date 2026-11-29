@@ -1282,3 +1282,11 @@ msgstr "اختر ملف PDF لا يتجاوز حجمه ١٠ ميجابايت."
 #. js-lingui-explicit-id
 msgid "shop.PDF upload failed"
 msgstr "تعذّر رفع الملف. اختر ملف PDF صالحًا وحاول مرة أخرى."
+
+#. js-lingui-explicit-id
+msgid "shop.PDF server size limit"
+msgstr "حجم الملف تجاوز الحد المسموح به على الخادم. جرّب ملف PDF أصغر."
+
+#. js-lingui-explicit-id
+msgid "shop.PDF upload timed out"
+msgstr "انتهت مهلة رفع الملف. أعد المحاولة باتصال مستقر."

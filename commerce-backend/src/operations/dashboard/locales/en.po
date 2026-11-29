@@ -1282,3 +1282,11 @@ msgstr "Choose a PDF up to 10 MB."
 #. js-lingui-explicit-id
 msgid "shop.PDF upload failed"
 msgstr "Could not upload this PDF. Choose a valid PDF file and try again."
+
+#. js-lingui-explicit-id
+msgid "shop.PDF server size limit"
+msgstr "The server rejected the file size. Try a smaller PDF."
+
+#. js-lingui-explicit-id
+msgid "shop.PDF upload timed out"
+msgstr "The PDF upload timed out. Try again with a stable connection."
