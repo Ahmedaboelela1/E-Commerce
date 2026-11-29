@@ -5,6 +5,7 @@ import path from 'node:path';
 import net from 'node:net';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
+import PDFDocument from 'pdfkit';
 import {chromium} from '../../../node_modules/playwright/index.mjs';
 import {waitFor} from './suite-fixture.mjs';
 
@@ -452,6 +453,23 @@ export async function growthBrowserSuite(
                     exact: true,
                 })
                 .fill('Browser Python specification');
+            await admin.getByRole('button', {name: 'Add resource', exact: true}).click();
+            await admin.getByRole('textbox', {name: 'Title', exact: true}).last().fill('Assembly Guide');
+            const pdf = new PDFDocument();
+            const chunks = [];
+            pdf.on('data', chunk => chunks.push(chunk));
+            const finished = once(pdf, 'end');
+            pdf.text('Assembly instructions for the synthetic test product');
+            pdf.end();
+            await finished;
+            const [chooser] = await Promise.all([
+                admin.waitForEvent('filechooser'),
+                admin.getByRole('button', {name: 'Upload PDF', exact: true}).last().click(),
+            ]);
+            await chooser.setFiles({name: 'assembly-guide.pdf', mimeType: 'application/pdf', buffer: Buffer.concat(chunks)});
+            await admin.getByText('PDF attached', {exact: true}).waitFor();
+            const uploadedUrl = await admin.getByRole('textbox', {name: 'HTTPS link', exact: true}).last().inputValue();
+            assert.match(uploadedUrl, /\.pdf$/);
             await admin
                 .getByRole('button', {
                     name: 'Save product content',
@@ -463,6 +481,20 @@ export async function growthBrowserSuite(
                     exact: true,
                 })
                 .waitFor();
+            const manualPage = await browser.newPage();
+            try {
+                await manualPage.goto(origin + '/en/product/suite-test-robot');
+                const manual = manualPage.getByRole('link', {name: /Assembly Guide/});
+                await manual.waitFor();
+                assert.equal(await manual.getAttribute('href'), uploadedUrl);
+                const pdfResponse = await manualPage.request.get(uploadedUrl);
+                assert.equal(pdfResponse.ok(), true);
+                assert.match(pdfResponse.headers()['content-type'], /^application\/pdf/);
+                assert.match((await pdfResponse.body()).subarray(0, 12).toString(), /^%PDF-/);
+                await manualPage.getByRole('link', {name: /Test manual/}).waitFor();
+            } finally {
+                await manualPage.close();
+            }
             await admin.screenshot({
                 path: path.join(artifacts, 'admin-catalog-tools.png'),
                 fullPage: true,

@@ -46,6 +46,7 @@ export const growthAdminSchema = gql`
             input: JSON!
             version: Int!
         ): JSON!
+        uploadShopProductManual(productId: ID!, file: Upload!): JSON!
         saveShopBundle(input: JSON!): JSON!
         publishSchoolQuote(
             quoteId: ID!

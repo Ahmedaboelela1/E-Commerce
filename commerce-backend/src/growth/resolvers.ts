@@ -2,6 +2,7 @@ import {ManageStore} from '../marketplace/permissions';
 import {Args, Mutation, Query, Resolver} from '@nestjs/graphql';
 import {
     Allow,
+    AssetService,
     Ctx,
     ID,
     Permission,
@@ -204,6 +205,16 @@ export class GrowthAdminResolver {
         @Args('version') v: number,
     ) {
         return this.catalog.save(c, id, language, input, v);
+    }
+    @Mutation()
+    @Allow(Permission.UpdateCatalog,ManageStore.Permission)
+    @Transaction()
+    uploadShopProductManual(
+        @Ctx() ctx: RequestContext,
+        @Args('productId') productId: ID,
+        @Args('file') file: Parameters<AssetService['create']>[1]['file'],
+    ) {
+        return this.catalog.uploadManual(ctx, productId, file);
     }
     @Query() @Allow(Permission.ReadCatalog,ManageStore.Permission) shopAdminBundles(
         @Ctx() c: RequestContext,

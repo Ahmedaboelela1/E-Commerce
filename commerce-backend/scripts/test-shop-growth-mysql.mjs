@@ -135,6 +135,25 @@ test(
                 );
             },
         );
+        await t.test('manual upload rejects a non-PDF file', async () => {
+            const form = new FormData();
+            form.set('operations', JSON.stringify({
+                query: 'mutation($id:ID!,$file:Upload!){uploadShopProductManual(productId:$id,file:$file)}',
+                variables: {id: f.product.id, file: null},
+            }));
+            form.set('map', JSON.stringify({'0': ['variables.file']}));
+            form.set('0', new Blob(['Not a PDF'], {type: 'application/pdf'}), 'invalid.pdf');
+            const response = await fetch(f.url(true), {
+                method: 'POST',
+                headers: {
+                    Authorization: 'Bearer ' + f.adminToken,
+                    'vendure-token': f.channelToken,
+                    'Apollo-Require-Preflight': 'true',
+                },
+                body: form,
+            }).then(r => r.json());
+            assert.match(response.errors?.[0]?.message || '', /Choose a valid PDF file/);
+        });
         await t.test(
             'native component lines receive exact bundle savings without double use and private metadata cannot be forged',
             async () => {

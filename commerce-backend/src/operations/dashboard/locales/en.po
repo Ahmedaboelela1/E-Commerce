@@ -1262,3 +1262,23 @@ msgstr "Uploading image…"
 #. js-lingui-explicit-id
 msgid "shop.Image added"
 msgstr "Image added"
+
+#. js-lingui-explicit-id
+msgid "shop.Upload PDF"
+msgstr "Upload PDF"
+
+#. js-lingui-explicit-id
+msgid "shop.Uploading PDF"
+msgstr "Uploading PDF…"
+
+#. js-lingui-explicit-id
+msgid "shop.PDF attached"
+msgstr "PDF attached"
+
+#. js-lingui-explicit-id
+msgid "shop.PDF size limit"
+msgstr "Choose a PDF up to 10 MB."
+
+#. js-lingui-explicit-id
+msgid "shop.PDF upload failed"
+msgstr "Could not upload this PDF. Choose a valid PDF file and try again."
