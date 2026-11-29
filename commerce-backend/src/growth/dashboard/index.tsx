@@ -242,6 +242,7 @@ function CatalogPage() {
         [version, setVersion] = useState(0),
         [loaded, setLoaded] = useState('');
     const [uploadingManual, setUploadingManual] = useState<number | null>(null);
+    const [manualError, setManualError] = useState<{index: number; message: string} | null>(null);
     const [bundles, setBundles] = useState<Bundle[]>([]),
         [bundle, setBundle] = useState<Bundle>(emptyBundle),
         [skip, setSkip] = useState(0),
@@ -255,31 +256,44 @@ function CatalogPage() {
             resources: current.resources.map((resource, i) => i === index ? update(resource) : resource),
         }));
     };
-    const uploadManual = (productId: string, index: number, file: File) => {
-        void work.run(async () => {
-            if (file.size > 10 * 1024 * 1024) throw new Error(t('shop.PDF size limit'));
-
-            setUploadingManual(index);
-            try {
-                const result = await api.uploadWithProgress<{
-                    uploadShopProductManual: {assetId: string; url: string};
-                }>(
-                    'mutation($productId:ID!,$file:Upload!){uploadShopProductManual(productId:$productId,file:$file)}',
-                    {productId, file},
-                    {timeoutMs: 60_000},
-                );
-                if (!result.success) throw new Error(t('shop.PDF upload failed'));
-                const {assetId, url} = result.data.uploadShopProductManual;
-                updateResource(index, (resource) => ({
-                    ...resource,
-                    title: resource.title || file.name.replace(/\.pdf$/i, '').slice(0, 160),
-                    assetId,
-                    url,
-                }));
-            } finally {
-                setUploadingManual(null);
+    const uploadManual = async (productId: string, index: number, file: File) => {
+        if (contentBusy) return;
+        setManualError(null);
+        work.setMessage('');
+        if (file.size > 10 * 1024 * 1024) {
+            setManualError({index, message: t('shop.PDF size limit')});
+            return;
+        }
+        setUploadingManual(index);
+        try {
+            const result = await api.uploadWithProgress<{
+                uploadShopProductManual: {assetId: string; url: string};
+            }>(
+                'mutation($productId:ID!,$file:Upload!){uploadShopProductManual(productId:$productId,file:$file)}',
+                {productId, file},
+                {timeoutMs: 60_000},
+            );
+            if (!result.success) {
+                const message = result.code === 'FILE_TOO_LARGE'
+                    ? t('shop.PDF server size limit')
+                    : result.code === 'TIMEOUT'
+                      ? t('shop.PDF upload timed out')
+                      : t('shop.PDF upload failed');
+                setManualError({index, message});
+                return;
             }
-        });
+            const {assetId, url} = result.data.uploadShopProductManual;
+            updateResource(index, (resource) => ({
+                ...resource,
+                title: resource.title || file.name.replace(/\.pdf$/i, '').slice(0, 160),
+                assetId,
+                url,
+            }));
+        } catch {
+            setManualError({index, message: t('shop.PDF upload failed')});
+        } finally {
+            setUploadingManual(null);
+        }
     };
     const loadBundles = async () => {
         const d = await request<{
@@ -304,6 +318,7 @@ function CatalogPage() {
                     setContent(d.shopCatalogContent.content);
                     setVersion(d.shopCatalogContent.version);
                     setLoaded(key);
+                    setManualError(null);
                 }
             })
             .catch((e) => {
@@ -441,6 +456,7 @@ function CatalogPage() {
                                             value={r.kind}
                                             onChange={(e) => {
                                                 const kind = e.target.value;
+                                                if (manualError?.index === i) setManualError(null);
                                                 updateResource(i, (resource) => ({
                                                     ...resource,
                                                     kind,
@@ -488,19 +504,19 @@ function CatalogPage() {
                                     <ManualUpload
                                         attached={r.assetId != null}
                                         uploading={uploadingManual === i}
-                                        onFile={(file) => uploadManual(product.id, i, file)}
+                                        error={manualError?.index === i ? manualError.message : undefined}
+                                        onFile={(file) => void uploadManual(product.id, i, file)}
                                     />
                                 )}
                                 <button
                                     type="button"
-                                    onClick={() =>
-                                        setContent({
-                                            ...content,
-                                            resources: content.resources.filter(
-                                                (_, n) => n !== i,
-                                            ),
-                                        })
-                                    }
+                                    onClick={() => {
+                                        setContent((current) => ({
+                                            ...current,
+                                            resources: current.resources.filter((_, n) => n !== i),
+                                        }));
+                                        setManualError(null);
+                                    }}
                                 >
                                     {t('shop.Remove')}
                                 </button>
