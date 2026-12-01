@@ -153,11 +153,13 @@ export class MarketplaceCatalogService {
                 slug: t.slug,
                 description: t.description,
             })),
-            assets: product.assets.map(({ asset }) => ({
-                id: asset.id,
-                name: asset.name,
-                preview: this.preview(asset.preview),
-            })),
+            assets: [...product.assets]
+                .sort((a, b) => a.position - b.position)
+                .map(({ asset }) => ({
+                    id: asset.id,
+                    name: asset.name,
+                    preview: this.preview(asset.preview),
+                })),
             canAddVariants:
                 !product.optionGroups?.length ||
                 (product.optionGroups.length === 1 &&

@@ -1,5 +1,6 @@
 import { useLingui, api, Tabs, TabsContent, TabsList, TabsTrigger, useChannel, usePermissions } from '@vendure/dashboard';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ProductDetailsEditor } from './product-details-editor';
 import { ProductImageUpload } from './product-image-upload';
 import './product-details-editor.css';
@@ -48,6 +49,7 @@ type Product = {
     ownerId: number | null;
     seller?: string;
     assets: Image[];
+    featuredAssetId?: string | null;
     variants: Variant[];
     translations?: {
         languageCode: string;
@@ -130,6 +132,14 @@ const styles = `.sv-market{padding:24px;max-width:1300px;margin:auto;line-height
 .sv-market .variant-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .sv-market .variant-actions label { margin: 0; }
 .sv-market .variant-actions button { width: fit-content; min-height: 28px; padding: 3px 8px; font-size: 12px; line-height: 1.4; }
+.sv-market .product-image { display: grid; align-content: start; width: 132px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 8px; }
+.sv-market .product-image[data-main="true"] { border-color: #087f5b; }
+.sv-market .product-image img { width: 100%; }
+.sv-market .product-image-controls { display: grid; justify-items: stretch; gap: 6px; margin-top: 8px; }
+.sv-market .product-image-order { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.sv-market .product-image-controls button { display: grid; place-items: center; min-height: 30px; padding: 4px 6px; font-size: 12px; }
+.sv-market .product-image-order svg:dir(rtl) { transform: scaleX(-1); }
+.sv-market .product-image-main { display: grid; min-height: 30px; place-items: center; font-size: 12px; font-weight: 600; }
 `;
 
 export type SellingSection =
@@ -891,7 +901,10 @@ function ProductEditor({
     close: () => void;
 }) {
     const { _: t } = useLingui();
-    const [p, set] = useState(product),
+    const [p, set] = useState(() => {
+        const featured = product.assets.find(image => String(image.id) === String(product.featuredAssetId));
+        return featured ? { ...product, assets: [featured, ...product.assets.filter(image => image !== featured)] } : product;
+    }),
         [customSlug, setCustomSlug] = useState(Boolean(product.slug)),
         [hasUploadedImage, setHasUploadedImage] = useState(false);
     const uploadInProgress = useRef(false);
@@ -903,6 +916,17 @@ function ProductEditor({
     const slug = customSlug ? p.slug : slugFromProductName(p.name);
     const field = (key: 'name' | 'slug' | 'description', value: string) =>
         set((prev) => ({ ...prev, [key]: value }));
+    const moveImage = (id: Image['id'], move: -1 | 1 | 'first') => {
+        set(prev => {
+            const index = prev.assets.findIndex(image => image.id === id);
+            const position = move === 'first' ? 0 : index + move;
+            if (index < 0 || position < 0 || position >= prev.assets.length || position === index) return prev;
+            const assets = [...prev.assets];
+            const [image] = assets.splice(index, 1);
+            assets.splice(position, 0, image);
+            return { ...prev, assets };
+        });
+    };
     const uploadImage = async (file: File): Promise<Image> => {
         if (uploadInProgress.current) throw new Error(t('shop.Uploading image'));
         uploadInProgress.current = true;
@@ -1268,20 +1292,48 @@ function ProductEditor({
             )}
             <section aria-label={t('shop.Product images')}>
                 <h3>{t('shop.Product images')}</h3>
+                <p>{t('shop.The first image is the main photo on the storefront.')}</p>
                 <div className="images">
-                    {p.assets.map((image) => (
-                        <figure key={image.id}>
+                    {p.assets.map((image, index) => (
+                        <figure key={image.id} className="product-image" data-main={index === 0} aria-label={image.name}>
                             <img src={image.preview} alt={image.name} />
-                            <figcaption>
+                            <figcaption className="product-image-controls">
+                                <div className="product-image-order">
+                                    <button
+                                        type="button"
+                                        disabled={index === 0}
+                                        title={t('shop.Move image earlier')}
+                                        aria-label={t('shop.Move image earlier')}
+                                        onClick={() => moveImage(image.id, -1)}
+                                    >
+                                        <ChevronLeft size={16} aria-hidden="true" />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        disabled={index === p.assets.length - 1}
+                                        title={t('shop.Move image later')}
+                                        aria-label={t('shop.Move image later')}
+                                        onClick={() => moveImage(image.id, 1)}
+                                    >
+                                        <ChevronRight size={16} aria-hidden="true" />
+                                    </button>
+                                </div>
+                                {index === 0 ? (
+                                    <span className="product-image-main">{t('shop.Main image')}</span>
+                                ) : (
+                                    <button type="button" onClick={() => moveImage(image.id, 'first')}>
+                                        {t('shop.Set as main')}
+                                    </button>
+                                )}
                                 <button
                                     type="button"
                                     onClick={() =>
-                                        set({
-                                            ...p,
-                                            assets: p.assets.filter(
+                                        set(prev => ({
+                                            ...prev,
+                                            assets: prev.assets.filter(
                                                 (a) => a.id !== image.id,
                                             ),
-                                        })
+                                        }))
                                     }
                                 >
                                     {t('shop.Remove')}

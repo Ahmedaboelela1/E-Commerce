@@ -812,6 +812,26 @@ msgid "shop.Product images"
 msgstr "Product images"
 
 #. js-lingui-explicit-id
+msgid "shop.The first image is the main photo on the storefront."
+msgstr "The first image is the main photo on the storefront."
+
+#. js-lingui-explicit-id
+msgid "shop.Move image earlier"
+msgstr "Move image earlier"
+
+#. js-lingui-explicit-id
+msgid "shop.Move image later"
+msgstr "Move image later"
+
+#. js-lingui-explicit-id
+msgid "shop.Main image"
+msgstr "Main image"
+
+#. js-lingui-explicit-id
+msgid "shop.Set as main"
+msgstr "Set as main"
+
+#. js-lingui-explicit-id
 msgid "shop.Product name"
 msgstr "Product name"
 
