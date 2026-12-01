@@ -812,6 +812,26 @@ msgid "shop.Product images"
 msgstr "صور المنتج"
 
 #. js-lingui-explicit-id
+msgid "shop.The first image is the main photo on the storefront."
+msgstr "تظهر الصورة الأولى كصورة رئيسية في المتجر."
+
+#. js-lingui-explicit-id
+msgid "shop.Move image earlier"
+msgstr "تقديم الصورة"
+
+#. js-lingui-explicit-id
+msgid "shop.Move image later"
+msgstr "تأخير الصورة"
+
+#. js-lingui-explicit-id
+msgid "shop.Main image"
+msgstr "الصورة الرئيسية"
+
+#. js-lingui-explicit-id
+msgid "shop.Set as main"
+msgstr "تعيين كرئيسية"
+
+#. js-lingui-explicit-id
 msgid "shop.Product name"
 msgstr "اسم المنتج"
 

@@ -266,6 +266,19 @@ export async function marketplaceBrowserSuite(t, f, { orderId }) {
             const descriptionUrl = await descriptionImage.getAttribute('src');
             assert.notEqual(descriptionUrl, galleryUrl);
             assert.equal(await galleryImage.count(), 1);
+
+            await uploadImage(gallery, 'side.png', '#22aa66');
+            await uploadImage(gallery, 'cover.png', '#7722aa');
+            const galleryUrls = () => galleryImage.evaluateAll(images => images.map(image => image.src));
+            const [, sideUrl, coverUrl] = await galleryUrls();
+            const figures = gallery.getByRole('figure');
+            await figures.nth(1).getByRole('button', { name: 'Move image earlier' }).click();
+            assert.deepEqual(await galleryUrls(), [sideUrl, galleryUrl, coverUrl]);
+            await figures.first().getByRole('button', { name: 'Move image later' }).click();
+            assert.deepEqual(await galleryUrls(), [galleryUrl, sideUrl, coverUrl]);
+            await figures.last().getByRole('button', { name: 'Set as main' }).click();
+            await figures.first().getByText('Main image', { exact: true }).waitFor();
+
             await form.getByRole('button', { name: 'Save product' }).click();
             await editDialog.waitFor({ state: 'hidden' });
             await page.getByRole('status').filter({ hasText: 'Saved' }).waitFor();
@@ -273,7 +286,15 @@ export async function marketplaceBrowserSuite(t, f, { orderId }) {
                 .getByRole('button', {name: 'Edit'}).click();
             await editDialog.waitFor();
             assert.equal(await descriptionImage.getAttribute('src'), descriptionUrl);
-            assert.equal(await galleryImage.getAttribute('src'), galleryUrl);
+            assert.deepEqual(await galleryUrls(), [coverUrl, galleryUrl, sideUrl]);
+            const { product } = (await f.query(`{
+                product(slug: "custom-robot-kit") {
+                    featuredAsset { preview }
+                    assets { preview }
+                }
+            }`)).data;
+            assert.equal(product.featuredAsset.preview, coverUrl);
+            assert.deepEqual(product.assets.map(image => image.preview), [coverUrl, galleryUrl, sideUrl]);
             await page.keyboard.press('Escape');
             await editDialog.waitFor({ state: 'hidden' });
             await page
