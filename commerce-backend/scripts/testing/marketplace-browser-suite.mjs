@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 import { chromium } from '../../../node_modules/playwright/index.mjs';
+import { waitFor } from './suite-fixture.mjs';
 export async function marketplaceBrowserSuite(t, f, { orderId }) {
     const browser = await chromium.launch({
         executablePath: process.env.CHROMIUM_EXECUTABLE || '/usr/bin/chromium',
@@ -295,6 +296,14 @@ export async function marketplaceBrowserSuite(t, f, { orderId }) {
             }`)).data;
             assert.equal(product.featuredAsset.preview, coverUrl);
             assert.deepEqual(product.assets.map(image => image.preview), [coverUrl, galleryUrl, sideUrl]);
+            await waitFor(async () => {
+                const { search } = (await f.query(`{
+                    search(input: { term: "Browser Seller Robot", groupByProduct: true }) {
+                        items { slug productAsset { preview } }
+                    }
+                }`)).data;
+                return search.items.some(item => item.slug === 'custom-robot-kit' && item.productAsset?.preview === coverUrl);
+            }, 'Storefront product card did not update its cover', 10000);
             await page.keyboard.press('Escape');
             await editDialog.waitFor({ state: 'hidden' });
             await page
