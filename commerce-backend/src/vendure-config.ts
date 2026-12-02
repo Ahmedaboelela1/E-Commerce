@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import {ShopGrowthPlugin} from './growth/growth.plugin';
 import path from 'node:path';
+import type {Request, Response, NextFunction} from 'express';
 import {
     DefaultJobQueuePlugin, DefaultSchedulerPlugin, DefaultSearchPlugin,
     VendureConfig, LanguageCode, defaultShippingEligibilityChecker,
@@ -37,7 +38,7 @@ export const config: VendureConfig = {
         cors: {origin: IS_DEV ? true : corsOrigins, credentials: true},
         middleware: [{
             route: '/',
-            handler: (_request, response, next) => {
+            handler: (_request: Request, response: Response, next: NextFunction) => {
                 response.setHeader('Content-Security-Policy', "base-uri 'self'; object-src 'none'; frame-ancestors 'self'");
                 response.setHeader('X-Frame-Options', 'SAMEORIGIN');
                 response.setHeader('X-Content-Type-Options', 'nosniff');
