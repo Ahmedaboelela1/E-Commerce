@@ -35,6 +35,17 @@ export const config: VendureConfig = {
         trustProxy: IS_DEV ? false : 1,
         csrfPrevention: true,
         cors: {origin: IS_DEV ? true : corsOrigins, credentials: true},
+        middleware: [{
+            route: '/',
+            handler: (_request, response, next) => {
+                response.setHeader('Content-Security-Policy', "base-uri 'self'; object-src 'none'; frame-ancestors 'self'");
+                response.setHeader('X-Frame-Options', 'SAMEORIGIN');
+                response.setHeader('X-Content-Type-Options', 'nosniff');
+                response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+                if (!IS_DEV) response.setHeader('Strict-Transport-Security', 'max-age=31536000');
+                next();
+            },
+        }],
     },
     authOptions: {
         tokenMethod: ['bearer', 'cookie'],
@@ -43,7 +54,12 @@ export const config: VendureConfig = {
             identifier: process.env.SUPERADMIN_USERNAME || '',
             password: process.env.SUPERADMIN_PASSWORD || '',
         },
-        cookieOptions: {secret: process.env.COOKIE_SECRET || ''},
+        cookieOptions: {
+            secret: process.env.COOKIE_SECRET || '',
+            httpOnly: true,
+            secure: !IS_DEV,
+            sameSite: 'lax',
+        },
     },
     dbConnectionOptions: {
         type: 'mysql',
