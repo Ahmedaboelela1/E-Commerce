@@ -3,6 +3,8 @@ type: patch
 areas:
   - commerce
   - products
+  - platform.vendure
+  - tooling
 ---
 
 ## Intent
