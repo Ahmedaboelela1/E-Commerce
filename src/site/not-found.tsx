@@ -3,17 +3,41 @@ import { Button } from '@/components/ui/button';
 import { SearchX, Home, ShoppingBag } from 'lucide-react';
 import { Link } from '@/platform/i18n/navigation';
 import { getTranslations } from 'next-intl/server';
+import type {Locale} from 'next-intl';
 import {getTopCollections} from '@/features/collections/data';
+import {connection} from 'next/server';
+import {Suspense} from 'react';
+
+async function PopularCollections({locale}: {locale: Locale}) {
+    await connection();
+    const collections = await getTopCollections(locale).catch(() => []);
+    if (!collections.length) return null;
+
+    const t = await getTranslations({locale, namespace: 'NotFound'});
+    return (
+        <div className="pt-4 border-t">
+            <p className="text-sm font-medium text-muted-foreground mb-3">{t('popularCollections')}</p>
+            <div className="flex flex-wrap gap-2 justify-center">
+                {collections.slice(0, 6).map((collection) => (
+                    <Button
+                        key={collection.id}
+                        render={<Link href={`/collection/${collection.slug}`} />}
+                        nativeButton={false}
+                        variant="outline"
+                        size="sm"
+                        className="rounded-full"
+                    >
+                        {collection.name}
+                    </Button>
+                ))}
+            </div>
+        </div>
+    );
+}
 
 export default async function NotFound() {
     const locale = await getRouteLocale();
     const t = await getTranslations({locale, namespace: 'NotFound'});
-    let collections: { id: string; name: string; slug: string }[] = [];
-    try {
-        collections = await getTopCollections(locale);
-    } catch {
-        // Gracefully handle if collections can't be fetched
-    }
 
     return (
         <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center px-4 py-16">
@@ -43,25 +67,9 @@ export default async function NotFound() {
                     </Button>
                 </div>
 
-                {collections.length > 0 && (
-                    <div className="pt-4 border-t">
-                        <p className="text-sm font-medium text-muted-foreground mb-3">{t('popularCollections')}</p>
-                        <div className="flex flex-wrap gap-2 justify-center">
-                            {collections.slice(0, 6).map((collection) => (
-                                <Button
-                                    key={collection.id}
-                                    render={<Link href={`/collection/${collection.slug}`} />}
-                                    nativeButton={false}
-                                    variant="outline"
-                                    size="sm"
-                                    className="rounded-full"
-                                >
-                                    {collection.name}
-                                </Button>
-                            ))}
-                        </div>
-                    </div>
-                )}
+                <Suspense>
+                    <PopularCollections locale={locale}/>
+                </Suspense>
             </div>
         </div>
     );
