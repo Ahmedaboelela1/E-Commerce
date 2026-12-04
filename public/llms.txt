@@ -1,0 +1,15 @@
+# SkillVerse Global Shop
+
+> Browse robotics kits, educational electronics and STEM equipment from SkillVerse Global in Egypt.
+
+## Storefront
+
+- [English shop overview](https://shop.skillverse-global.com/en/index.md)
+- [Arabic shop overview](https://shop.skillverse-global.com/ar/index.md)
+- [Public product and collection sitemap](https://shop.skillverse-global.com/sitemap.xml)
+
+## Help and information
+
+- [School and academy quotes](https://shop.skillverse-global.com/en/school-quote)
+- [About SkillVerse Global](https://skillverse-global.com/about)
+- [Contact](https://skillverse-global.com/contact)

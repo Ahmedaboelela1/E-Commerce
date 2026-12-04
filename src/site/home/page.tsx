@@ -6,10 +6,12 @@ import {Suspense} from "react";
 import {getRouteLocale} from "@/platform/i18n/server";
 import {HeroSection} from "@/site/home/hero-section";
 import {FeaturedProducts} from '@/features/products/featured-products';
-import {SITE_NAME, SITE_URL, buildCanonicalUrl} from "@/config/metadata";
+import {SITE_NAME, buildCanonicalUrl} from "@/config/metadata";
 import {BadgeCheck, Tag, Zap} from "lucide-react";
 import {getTranslations} from 'next-intl/server';
 import {toOgLocale} from '@/platform/i18n/locale-utils';
+import {routing} from '@/platform/i18n/routing';
+import {homepageSchema} from '@/site/discovery';
 
 export async function generateMetadata(): Promise<Metadata> {
     const locale = await getRouteLocale();
@@ -22,14 +24,16 @@ export async function generateMetadata(): Promise<Metadata> {
         },
         description: t('description'),
         alternates: {
-            canonical: buildCanonicalUrl("/"),
+            canonical: buildCanonicalUrl(`/${locale}`),
+            languages: Object.fromEntries(routing.locales.map((language) => [language, buildCanonicalUrl(`/${language}`)])),
+            types: {'text/markdown': buildCanonicalUrl(`/${locale}/index.md`)},
         },
         openGraph: {
             title: `${SITE_NAME} - ${t('pageTitle')}`,
             description: t('ogDescription'),
             type: "website",
             locale: ogLocale,
-            url: SITE_URL,
+            url: buildCanonicalUrl(`/${locale}`),
         },
     };
 }
@@ -52,6 +56,9 @@ export default async function Home() {
 
     return (
         <div className="min-h-screen">
+            <script type="application/ld+json" dangerouslySetInnerHTML={{
+                __html: JSON.stringify(homepageSchema(locale, t('description'))).replace(/</g, '\\u003c'),
+            }}/>
             <HeroSection/>
             <Suspense>
                 <FeaturedProducts/>
