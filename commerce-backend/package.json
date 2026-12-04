@@ -53,6 +53,8 @@
     "@nestjs/graphql": {
       "@graphql-tools/utils": "12.1.0"
     },
+    "undici@6": "6.29.2",
+    "undici@7": "7.30.5",
     "ws": "8.23.0"
   },
   "engines": {
