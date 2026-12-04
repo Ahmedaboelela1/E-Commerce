@@ -32,7 +32,7 @@
     "graphql": "16.15.0",
     "graphql-tag": "^2.12.6",
     "lucide-react": "0.577.0",
-    "mysql2": "^3.15.2",
+    "mysql2": "^3.26.1",
     "pdfkit": "^0.17.2",
     "reflect-metadata": "^0.2.2",
     "rxjs": "7.8.2",
@@ -53,6 +53,7 @@
     "@nestjs/graphql": {
       "@graphql-tools/utils": "12.1.0"
     },
+    "flatted": "3.6.1",
     "undici@6": "6.29.2",
     "undici@7": "7.30.5",
     "ws": "8.23.0"

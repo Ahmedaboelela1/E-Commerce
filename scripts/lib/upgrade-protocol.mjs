@@ -14,7 +14,7 @@ import {lstatSync, readFileSync, readlinkSync} from 'node:fs';
 import path from 'node:path';
 import Ajv2020 from 'ajv/dist/2020.js';
 import {parse as parseYaml} from 'yaml';
-import * as tar from 'tar';
+import {extract} from 'tar';
 
 export const MANAGED_BASELINE_VERSION = '1.0.0';
 export const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
@@ -165,7 +165,7 @@ async function extractRef(root, ref, destination) {
     await mkdir(destination, {recursive: true});
     const archive = path.join(path.dirname(destination), `${path.basename(destination)}.tar`);
     execFileSync('git', ['archive', '--format=tar', '--output', archive, ref], {cwd: root});
-    await tar.x({file: archive, cwd: destination});
+    await extract({file: archive, cwd: destination});
     await rm(archive);
 }
 
