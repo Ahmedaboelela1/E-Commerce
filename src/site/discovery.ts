@@ -42,6 +42,7 @@ export function requestsMarkdown(accept: string) {
 
 function markdown(locale: Locale) {
     const catalog = buildCanonicalUrl(`/${locale}/search`);
+    const prices = buildCanonicalUrl(`/${locale}/prices`);
     const quote = buildCanonicalUrl(`/${locale}/school-quote`);
     if (locale === 'ar') return `# متجر SkillVerse Global
 
@@ -50,6 +51,7 @@ function markdown(locale: Locale) {
 ## المنتجات والتواصل
 
 - [تصفّح المنتجات](${catalog})
+- [أسعار المنتجات](${prices})
 - [طلب عرض سعر للمدارس والأكاديميات](${quote})
 - [عن SkillVerse Global](${companyUrl}/about)
 - [التواصل](${companyUrl}/contact)
@@ -61,6 +63,7 @@ Robotics, coding and educational STEM equipment in Egypt. See the catalog for cu
 ## Products and contact
 
 - [Browse products](${catalog})
+- [Product prices](${prices})
 - [Request a school or academy quote](${quote})
 - [About SkillVerse Global](${companyUrl}/about)
 - [Contact](${companyUrl}/contact)

@@ -49,6 +49,9 @@ export async function HeroSection() {
                             {t('savedProducts')}
                         </Button>
                     </div>
+                    <Link href="/prices" className="inline-block text-sm font-semibold text-primary underline-offset-4 hover:underline">
+                        {t('viewPrices')}
+                    </Link>
                     <p className="flex items-center gap-2 pt-1 text-xs leading-6 text-muted-foreground">
                         <MoveUpRight className="size-3.5 shrink-0" />
                         {t('helper')}

@@ -8,8 +8,17 @@
 - [Arabic shop overview](https://shop.skillverse-global.com/ar/index.md)
 - [Public product and collection sitemap](https://shop.skillverse-global.com/sitemap.xml)
 
+## Prices
+
+- [Product prices in English](https://shop.skillverse-global.com/en/prices)
+- [Product prices in Arabic](https://shop.skillverse-global.com/ar/prices)
+
 ## Help and information
 
 - [School and academy quotes](https://shop.skillverse-global.com/en/school-quote)
 - [About SkillVerse Global](https://skillverse-global.com/about)
 - [Contact](https://skillverse-global.com/contact)
+
+## MCP
+
+- [Public resources server card](https://shop.skillverse-global.com/.well-known/mcp/server-card.json)

@@ -32,7 +32,7 @@ async function catalogPaths(locale: Locale) {
 
 export async function catalogSitemap(request: Request) {
     await connection();
-    const indexes = routing.locales.map((locale) => `/${locale}`);
+    const indexes = routing.locales.flatMap((locale) => [`/${locale}`, `/${locale}/prices`]);
     const results = await Promise.allSettled(routing.locales.map(catalogPaths));
     const complete = results.every((result) => result.status === 'fulfilled');
     const paths = results.flatMap((result) => result.status === 'fulfilled' ? result.value : []);

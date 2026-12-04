@@ -1,0 +1,24 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+  "name": "com.skillverse-global/shop",
+  "title": "SkillVerse Global Shop",
+  "description": "Read-only discovery for the public storefront, product prices and school quotations.",
+  "version": "1.0.0",
+  "websiteUrl": "https://shop.skillverse-global.com/",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://skillverse-global.com/mcp/skillverse-shop",
+      "supportedProtocolVersions": [
+        "2025-11-25",
+        "2025-06-18",
+        "2025-03-26",
+        "2024-11-05",
+        "2024-10-07"
+      ]
+    }
+  ],
+  "capabilities": {
+    "resources": {}
+  }
+}
