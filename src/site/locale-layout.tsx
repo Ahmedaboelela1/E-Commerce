@@ -3,6 +3,8 @@ import {localeDirection} from '@/platform/i18n/locale-utils';
 import {ComparisonProvider} from '@/features/commerce/comparison';
 import type {Metadata, Viewport} from "next";
 import {locale as rootLocale} from "next/root-params";
+import {connection} from 'next/server';
+import {Suspense} from 'react';
 import {hasLocale, NextIntlClientProvider} from "next-intl";
 import localFont from "next/font/local";
 import {getMessages, getTranslations, setRequestLocale} from "next-intl/server";
@@ -88,6 +90,12 @@ export const viewport: Viewport = {
     ],
 };
 
+async function RequestNavbar() {
+    // The navigation reads collections and currency settings from the Shop API.
+    await connection();
+    return <Navbar/>;
+}
+
 export default async function LocaleLayout({children}: {children: React.ReactNode}) {
     const locale = await rootLocale();
 
@@ -106,7 +114,9 @@ export default async function LocaleLayout({children}: {children: React.ReactNod
                 <NextIntlClientProvider locale={locale} messages={messages}>
                     <DirectionProvider direction={localeDirection(locale)}><ThemeProvider>
                         <CommerceProvider><ComparisonProvider>
-                        <Navbar />
+                        <Suspense>
+                            <RequestNavbar/>
+                        </Suspense>
                         {children}
                         <Footer/>
                         <Toaster/>
