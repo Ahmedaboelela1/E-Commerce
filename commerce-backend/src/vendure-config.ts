@@ -17,11 +17,13 @@ import {readShopEmailSettings} from './email-settings';
 import {createShopEmailOptions} from './shop-email';
 import {ShopOperationsPlugin} from './operations/operations.plugin';
 import {MarketplacePlugin} from './marketplace/marketplace.plugin';
+import {dashboardPageStatus} from './dashboard-page-status';
 
 const IS_DEV = process.env.APP_ENV === 'dev';
 const PORT = Number(process.env.PORT || 3000);
 const corsOrigins = process.env.CORS_ORIGINS?.split(',').map(x => x.trim()).filter(Boolean) ?? [];
 const emailSettings = readShopEmailSettings();
+const dashboardDirectory = IS_DEV ? path.join(process.cwd(), 'dist/dashboard') : path.join(__dirname, 'dashboard');
 
 export const config: VendureConfig = {
     defaultLanguageCode: LanguageCode.en,
@@ -46,7 +48,7 @@ export const config: VendureConfig = {
                 if (!IS_DEV) response.setHeader('Strict-Transport-Security', 'max-age=31536000');
                 next();
             },
-        }],
+        }, ...(!IS_DEV ? [{route: '/', handler: dashboardPageStatus(dashboardDirectory)}] : [])],
     },
     authOptions: {
         tokenMethod: ['bearer', 'cookie'],
@@ -105,9 +107,7 @@ export const config: VendureConfig = {
         }),
         DashboardPlugin.init({
             route: 'dashboard',
-            appDir: IS_DEV
-                ? path.join(process.cwd(), 'dist/dashboard')
-                : path.join(__dirname, 'dashboard'),
+            appDir: dashboardDirectory,
         }),
     ],
 };
