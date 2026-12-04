@@ -1,0 +1,10 @@
+:root { color-scheme: light dark; font: 1rem/1.6 system-ui, sans-serif; }
+body { max-width: 65rem; margin: auto; padding: 1rem; }
+header, nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; margin-block: 1rem; }
+main { margin-block: 2rem; }
+header a { font-weight: 600; }
+a { color: #2158a9; }
+table { width: 100%; border-collapse: collapse; margin-block: 1.5rem; }
+th, td { text-align: start; padding: 0.75rem; border-block-end: 1px solid #7e8da277; }
+th:last-child, td:last-child { text-align: end; }
+@media (prefers-color-scheme: dark) { a { color: #a9c6f7; } }

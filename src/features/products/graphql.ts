@@ -23,6 +23,15 @@ export const ProductCardFragment = graphql(`
     }
 `);
 
+export const GetPublicCatalogPrices = graphql(`
+    query GetPublicCatalogPrices($input: SearchInput!) {
+        search(input: $input) {
+            items { ...ProductCard }
+            totalItems
+        }
+    }
+`, [ProductCardFragment]);
+
 export const GetProductDetailQuery = graphql(`
     query GetProductDetail($slug: String!) {
         product(slug: $slug) {

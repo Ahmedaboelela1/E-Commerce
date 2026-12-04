@@ -1,0 +1,10 @@
+{
+  "specVersion": "1.0",
+  "entries": [
+    {
+      "identifier": "urn:air:shop.skillverse-global.com:mcp:skillverse-shop",
+      "type": "application/mcp-server-card+json",
+      "url": "https://skillverse-global.com/mcp/skillverse-shop/server-card"
+    }
+  ]
+}
