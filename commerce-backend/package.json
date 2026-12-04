@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@nestjs/common": "12.4.2",
-    "@nestjs/graphql": "^14.2.2",
+    "@nestjs/graphql": "14.0.3",
     "@tiptap/extension-image": "3.33.0",
     "@tiptap/react": "3.33.0",
     "@tiptap/starter-kit": "3.33.0",
@@ -48,6 +48,12 @@
     "ts-node": "^10.9.2",
     "typescript": "~5.8.3",
     "vite": "^7.1.0"
+  },
+  "overrides": {
+    "@nestjs/graphql": {
+      "@graphql-tools/utils": "12.1.0"
+    },
+    "ws": "8.23.0"
   },
   "engines": {
     "node": ">=22.12.0"
