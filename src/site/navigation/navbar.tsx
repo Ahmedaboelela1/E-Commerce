@@ -1,6 +1,5 @@
 import {ShopMenu} from '@/features/commerce/shop-menu';
 import {SkillverseBrand} from "@/site/brand/skillverse-brand";
-import {NavigationLink} from '@/site/navigation/navigation-link';
 import {NavbarCollections} from '@/site/navigation/navbar/navbar-collections';
 import {NavbarCart} from '@/site/navigation/navbar/navbar-cart';
 import {NavbarUser} from '@/site/navigation/navbar/navbar-user';
@@ -23,9 +22,9 @@ export function Navbar() {
                         <Suspense>
                             <MobileNavWrapper />
                         </Suspense>
-                        <NavigationLink href="/" aria-label="Skillverse Global Shop home" className="inline-flex items-center">
+                        <a href="https://skillverse-global.com/" aria-label="SkillVerse Global" className="inline-flex items-center">
                             <SkillverseBrand compact />
-                        </NavigationLink>
+                        </a>
                         <nav className="hidden md:flex items-center gap-6">
                             <ShopMenu/>
                             <div className="hidden 2xl:flex"><Suspense><NavbarCollections/></Suspense></div>
