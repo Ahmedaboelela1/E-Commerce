@@ -14,9 +14,7 @@ export async function Footer() {
         <footer className="mt-auto border-t border-[#1b3458] bg-[#102140] text-white">
             <div className="container mx-auto grid gap-10 px-4 py-14 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-[1.35fr_1fr_1fr_1.15fr_1fr]">
                 <div className="space-y-5 sm:col-span-2 lg:col-span-1">
-                    <NavigationLink href="/" aria-label={t('homeLabel')} className="inline-flex items-center">
-                        <SkillverseBrand inverse />
-                    </NavigationLink>
+                    <SkillverseBrand inverse />
                     <p className="max-w-sm text-sm leading-7 text-white/70">
                         {t('brandDescription')}
                     </p>

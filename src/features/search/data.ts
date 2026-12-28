@@ -1,3 +1,4 @@
+import {stockFirstSearch} from './stock-first';
 import {query} from '@/platform/vendure/api';
 import {GetFilterCollectionsQuery, SearchProductsQuery} from './graphql';
 import {
@@ -48,7 +49,7 @@ export async function getCatalogData(
     const collectionsPromise = getFilterCollections(locale).catch(() => []);
     const input = buildSearchInput({searchParams: params, collectionSlug});
     if (!selectedFacetIds(params.facets).length) {
-        const promise = query(SearchProductsQuery, {input}, options);
+        const promise = stockFirstSearch(input, options);
         return {
             productDataPromise: promise,
             facetDataPromise: promise,
@@ -67,15 +68,8 @@ export async function getCatalogData(
         ]),
     );
     return {
-        productDataPromise: query(
-            SearchProductsQuery,
-            {
-                input: buildSearchInput({
-                    searchParams: params,
-                    collectionSlug,
-                    facetGroups,
-                }),
-            },
+        productDataPromise: stockFirstSearch(
+            buildSearchInput({searchParams: params, collectionSlug, facetGroups}),
             options,
         ),
         facetDataPromise: Promise.resolve(base),
