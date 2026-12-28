@@ -1,0 +1,119 @@
+{
+    "return-refund-policy": {
+        "title": "Return & Refund Policy",
+        "description": "How to request a return, exchange or refund for an order delivered in Egypt.",
+        "sections": [
+            [
+                "When you can return an item",
+                "You may request a return or exchange within 14 days of receipt, subject to legal exceptions. Exceptions may apply to products made to your specifications that match your order.",
+                "If the product is defective or does not match the agreed specifications, you may request a replacement or return it for a refund within 30 days of receipt. Longer statutory warranty rights remain in effect."
+            ],
+            [
+                "How to request a return",
+                "Call or email customer service with your order number, proof of purchase and a description of the problem. We will arrange the next steps with you. Please report missing parts or an incorrect item within 72 hours if possible. Reporting later does not limit your legal rights.",
+                "For a change of mind, return the product in its original condition with all parts and accessories. Opening the package alone does not remove your statutory rights."
+            ],
+            [
+                "Technical inspection",
+                "We may inspect assembled or powered components, robotics kits, controllers and sensors to identify the cause of a fault. Damage caused by incorrect wiring, reversed polarity, unsuitable voltage, a short circuit, soldering, unauthorized modifications, physical damage or misuse is not a manufacturing defect. This does not exclude claims for unrelated defects."
+            ],
+            [
+                "Shipping costs and refunds",
+                "For online change-of-mind returns, you pay return shipping only where the law permits. We cover shipping for defects, incorrect products and errors on our part.",
+                "We refund the original payment method unless we agree on another method with you. We follow the legal deadlines, including a maximum of seven days from return for online withdrawal, with any shorter applicable deadline taking priority."
+            ]
+        ]
+    },
+    "shipping-delivery-policy": {
+        "title": "Shipping & Delivery Policy",
+        "description": "Check delivery estimates, shipping charges and what to do if a shipment is late, damaged or missing.",
+        "sections": [
+            [
+                "Coverage and timing",
+                "We deliver throughout Egypt wherever our couriers operate. Estimated delivery is 7–14 days from order confirmation. For imports, pre-orders, special orders and bulk purchases, we may agree on a different schedule with you in advance."
+            ],
+            [
+                "Before confirmation",
+                "We tell you the shipping fee before you confirm. It depends on the destination, package size and weight. Please provide an accurate delivery address and a working phone number."
+            ],
+            [
+                "If something goes wrong",
+                "Contact us with your order number if the shipment is delayed, damaged or lost. We will follow up with the courier and arrange a resolution. Delays do not affect your legal rights, including cancellation and a refund where applicable."
+            ]
+        ]
+    },
+    "payment-policy": {
+        "title": "Payment Policy",
+        "description": "Choose cash on delivery or bank transfer and check when your order will be confirmed.",
+        "sections": [
+            [
+                "Order total",
+                "Prices are in Egyptian pounds (EGP) and include applicable taxes. We tell you the shipping fee before you confirm your order."
+            ],
+            [
+                "Payment methods",
+                "Cash on delivery (COD) — Pay the agreed total when you receive your order.",
+                "Bank transfer — Follow the transfer instructions for your order. We confirm the order after verifying payment."
+            ],
+            [
+                "Advance payments and refunds",
+                "We may request an advance for special orders, imports or bulk purchases if agreed with you beforehand. See the Return & Refund Policy below for refunds."
+            ]
+        ]
+    },
+    "terms-conditions": {
+        "title": "Terms & Conditions",
+        "description": "Company registration, purchasing terms and consumer rights for the SkillVerse Global Tech store in Egypt.",
+        "sections": [
+            [
+                "Using the store",
+                "Provide accurate information, keep your account credentials private and use the store lawfully. Do not interfere with the service or access another customer’s account."
+            ],
+            [
+                "Specifications and safe use",
+                "Check the listed specifications, compatibility and included parts before ordering. Contact us if anything is unclear. Product images may show accessories sold separately. Your right to receive the agreed product is protected.",
+                "Read the instructions, check voltage and polarity, and disconnect power before changing connections. An adult must supervise children when required by the product instructions or the activity."
+            ],
+            [
+                "Orders, offers and cancellation",
+                "Submitting an order sends us a request. We check availability and contact you by phone to confirm. Offers and discounts apply under their displayed conditions. If an item is unavailable or a price is incorrect, we will explain your options before proceeding. We will not change the agreed price without your approval.",
+                "To cancel, contact us promptly with your order number. We will check the shipment status and explain the available options. Your legal right to withdraw remains in place."
+            ],
+            [
+                "Intellectual property",
+                "The store content, software, logos and trademarks belong to their respective owners. Use them only with permission or as permitted by law."
+            ],
+            [
+                "Governing law and changes",
+                "Egyptian law applies, including Consumer Protection Law No. 181 of 2018 and its executive regulations. Nothing in these terms limits mandatory consumer or warranty rights. We publish changes here for future orders. Changes do not reduce rights under existing orders."
+            ]
+        ]
+    },
+    "privacy-policy": {
+        "title": "Privacy Policy",
+        "description": "How SkillVerse Global Tech uses your information, manages communication preferences and handles privacy requests.",
+        "sections": [
+            [
+                "Information we use",
+                "SkillVerse Global Tech processes your name, phone number, email, delivery address, order details and payment status to manage your account, confirm and deliver orders, process returns and provide support. We also use details you submit for quotes, stock alerts or service requests to respond to them."
+            ],
+            [
+                "Cookies and browser storage",
+                "We use cookies for your session and shopping cart. Your browser can store display preferences, recently viewed products and product comparisons. You can clear this data in your browser. Blocking session cookies may interrupt checkout."
+            ],
+            [
+                "Sharing and retention",
+                "We share only the information needed by delivery companies and technical providers that support hosting, orders and email. We may disclose records when legally required.",
+                "We use access controls and secure connections to protect information. We keep data only as needed for the stated purposes, legal recordkeeping and resolving disputes, then delete or anonymize it."
+            ],
+            [
+                "Messages and consent",
+                "We send marketing messages and cart reminders only with your consent. You can withdraw consent using the unsubscribe link, account preferences where available, or by contacting us. Essential order updates are separate."
+            ],
+            [
+                "Your rights",
+                "Under Egyptian Personal Data Protection Law No. 151 of 2020 and its applicable regulations, you may request access, correction, restriction or deletion of your information, object to processing or withdraw consent. Legal retention duties may apply. Contact us below to make a request. We may verify your identity. You may also complain to the Personal Data Protection Center."
+            ]
+        ]
+    }
+}

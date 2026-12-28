@@ -6,13 +6,16 @@ import { Loader2, MapPin, Truck, CreditCard, Edit, Mail } from 'lucide-react';
 import { useCheckout } from '../checkout-provider';
 import { placeOrder as placeOrderAction } from '../actions';
 import { Price } from '@/features/pricing/price';
-import {useTranslations} from 'next-intl';
+import {Link} from '@/platform/i18n/navigation';
+import {checkoutPolicies, policies} from '@/config/policies';
+import {useLocale, useTranslations} from 'next-intl';
 
 interface ReviewStepProps {
   onEditStep: (step: 'contact' | 'shipping' | 'delivery' | 'payment') => void;
 }
 
 export default function ReviewStep({ onEditStep }: ReviewStepProps) {
+  const language = useLocale() === 'ar' ? 'ar' : 'en';
   const t = useTranslations('Checkout');
   const { order, paymentMethods, selectedPaymentMethodCode, isGuest } = useCheckout();
   const [loading, setLoading] = useState(false);
@@ -163,6 +166,15 @@ export default function ReviewStep({ onEditStep }: ReviewStepProps) {
       </div>
 
       <p className="text-sm text-muted-foreground">{t('phoneConfirmationNote')}</p>
+      <nav aria-label={language === 'ar' ? 'سياسات المتجر' : 'Store Policies'}
+           className="flex flex-wrap gap-x-5 gap-y-2 text-sm leading-6">
+        {checkoutPolicies.map(slug => (
+          <Link key={slug} href={'/' + slug} target="_blank" rel="noopener noreferrer"
+                className="text-primary underline underline-offset-4 hover:no-underline">
+            {policies[slug][language]}
+          </Link>
+        ))}
+      </nav>
       {submitError && <p role="alert" className="text-sm text-destructive">{submitError}</p>}
       <Button
         onClick={handlePlaceOrder}

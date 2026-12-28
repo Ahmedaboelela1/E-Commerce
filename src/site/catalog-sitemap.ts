@@ -1,3 +1,4 @@
+import {slugs} from '@/config/policies';
 import {connection} from 'next/server';
 import {buildCanonicalUrl} from '@/config/metadata';
 import {routing, type Locale} from '@/platform/i18n/routing';
@@ -32,7 +33,7 @@ async function catalogPaths(locale: Locale) {
 
 export async function catalogSitemap(request: Request) {
     await connection();
-    const indexes = routing.locales.flatMap((locale) => [`/${locale}`, `/${locale}/prices`]);
+    const indexes = routing.locales.flatMap((locale) => [`/${locale}`, `/${locale}/prices`, ...slugs.map(slug => `/${locale}/${slug}`)]);
     const results = await Promise.allSettled(routing.locales.map(catalogPaths));
     const complete = results.every((result) => result.status === 'fulfilled');
     const paths = results.flatMap((result) => result.status === 'fulfilled' ? result.value : []);

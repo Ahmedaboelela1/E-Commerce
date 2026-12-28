@@ -1,3 +1,5 @@
+import {getRouteLocale} from '@/platform/i18n/server';
+import {policies, slugs} from '@/config/policies';
 import {getTranslations} from 'next-intl/server';
 import {NavigationLink} from '@/site/navigation/navigation-link';
 import {SkillverseBrand} from '@/site/brand/skillverse-brand';
@@ -6,9 +8,11 @@ const currentYear = new Date().getFullYear();
 
 export async function Footer() {
     const t=await getTranslations('Footer');
+    const language = await getRouteLocale() === 'ar' ? 'ar' : 'en';
+    const heading = language === 'ar' ? 'سياسات المتجر' : 'Store Policies';
     return (
         <footer className="mt-auto border-t border-[#1b3458] bg-[#102140] text-white">
-            <div className="container mx-auto grid gap-10 px-4 py-14 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="container mx-auto grid gap-10 px-4 py-14 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-[1.35fr_1fr_1fr_1.15fr_1fr]">
                 <div className="space-y-5 sm:col-span-2 lg:col-span-1">
                     <NavigationLink href="/" aria-label={t('homeLabel')} className="inline-flex items-center">
                         <SkillverseBrand inverse />
@@ -54,6 +58,17 @@ export async function Footer() {
                         <a href="https://skillverse-global.com/contact" className="transition-colors hover:text-white">
                             {t('contactUs')}
                         </a>
+                    </nav>
+                </div>
+
+                <div className="space-y-4">
+                    <h2 className="text-sm font-bold tracking-wide text-white">{heading}</h2>
+                    <nav aria-label={heading} className="flex flex-col gap-3 text-sm text-white/70">
+                        {slugs.map(slug => (
+                            <NavigationLink key={slug} href={'/' + slug} className="transition-colors hover:text-white">
+                                {policies[slug][language]}
+                            </NavigationLink>
+                        ))}
                     </nav>
                 </div>
 
