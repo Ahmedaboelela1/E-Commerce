@@ -4,7 +4,7 @@ import {createRequire} from 'node:module';
 import {smtpCapture} from './testing/smtp-capture.mjs';
 const require=createRequire(import.meta.url);
 require('reflect-metadata');
-const {RequestContext,Channel,User,NativeAuthenticationMethod,EntityHydrator,
+const {RequestContext,Channel,User,NativeAuthenticationMethod,EntityHydrator,ConfigService,DefaultMoneyStrategy,
     AccountRegistrationEvent,PasswordResetEvent,IdentifierChangeRequestEvent,AdministratorPasswordResetEvent,
     Administrator,OrderStateTransitionEvent}=require('@vendure/core');
 const {EmailProcessor}=require('@vendure/email-plugin/lib/src/email-processor');
@@ -35,7 +35,11 @@ function ctx(languageCode='en',code='skillverse-eg'){
     return new RequestContext({apiType:'shop',channel:new Channel({id:1,code,token:'test-token',defaultLanguageCode:'en',defaultCurrencyCode:'EGP'}),languageCode,isAuthorized:true,authorizedAsOwnerOnly:false});
 }
 function user(){return new User({id:2,identifier:'customer@example.invalid',authenticationMethods:[new NativeAuthenticationMethod({identifier:'customer@example.invalid',pendingIdentifier:'new@example.invalid',verificationToken:'verify+/= ?&',passwordResetToken:'reset+/= ?&',identifierChangeToken:'change+/= ?&'})]});}
-const injector={get(token){assert.equal(token,EntityHydrator);return {hydrate:async()=>{}};}};
+const injector={get(token){
+    if(token===ConfigService) return {entityOptions:{moneyStrategy:new DefaultMoneyStrategy()}};
+    assert.equal(token,EntityHydrator);
+    return {hydrate:async()=>{}};
+}};
 function order(){return {id:3,code:'EG-TEST-1',currencyCode:'EGP',totalWithTax:12500,shippingWithTax:2500,
     customer:{emailAddress:'customer@example.invalid',firstName:'<img src=x onerror=alert(1)>',lastName:'Customer',phoneNumber:'01012345678'},
     shippingAddress:{phoneNumber:'01012345678',streetLine1:'<script>bad</script>',city:'Cairo',country:'Egypt'},

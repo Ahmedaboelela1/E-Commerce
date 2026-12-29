@@ -6,6 +6,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig({
     base: '/dashboard/',
+    // Keep Vite from loading the parent Next.js PostCSS configuration.
+    css: {postcss: {plugins: []}},
     build: {outDir: join(process.cwd(), 'dist/dashboard')},
     plugins: [
         vendureDashboardPlugin({

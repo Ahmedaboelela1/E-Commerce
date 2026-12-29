@@ -23,20 +23,20 @@
     "@tiptap/extension-image": "3.33.0",
     "@tiptap/react": "3.33.0",
     "@tiptap/starter-kit": "3.33.0",
-    "@vendure/asset-server-plugin": "3.8.0",
-    "@vendure/core": "3.8.0",
-    "@vendure/dashboard": "3.8.0",
-    "@vendure/email-plugin": "3.8.0",
+    "@vendure/asset-server-plugin": "3.8.3",
+    "@vendure/core": "3.8.3",
+    "@vendure/dashboard": "3.8.3",
+    "@vendure/email-plugin": "3.8.3",
     "bidi-js": "1.0.3",
     "dotenv": "^17.2.3",
     "graphql": "16.15.0",
     "graphql-tag": "^2.12.6",
     "lucide-react": "0.577.0",
-    "mysql2": "^3.26.1",
+    "mysql2": "^3.27.0",
     "pdfkit": "^0.17.2",
     "reflect-metadata": "^0.2.2",
     "rxjs": "7.8.2",
-    "sanitize-html": "^2.18.2",
+    "sanitize-html": "^2.19.0",
     "sharp": "0.35.5",
     "typeorm": "0.3.31"
   },
@@ -44,19 +44,20 @@
     "@types/node": "^22.15.0",
     "@types/pdfkit": "^0.17.7",
     "@types/sanitize-html": "^2.16.2",
-    "@vendure/cli": "3.8.0",
+    "@vendure/cli": "3.8.3",
     "ts-node": "^10.9.2",
     "typescript": "~5.8.3",
     "vite": "^7.1.0"
   },
   "overrides": {
     "@nestjs/graphql": {
-      "@graphql-tools/utils": "12.1.0"
+      "@graphql-tools/utils": "12.1.0",
+      "es-toolkit": "1.54.0"
     },
     "flatted": "3.6.1",
     "undici@6": "6.29.2",
     "undici@7": "7.30.5",
-    "ws": "8.23.0"
+    "ws": "8.23.4"
   },
   "engines": {
     "node": ">=22.12.0"
